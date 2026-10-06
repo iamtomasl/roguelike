@@ -1,7 +1,8 @@
 ASM       := nasm
 LD        := ld
 ASFLAGS   := -f elf64 -g -F dwarf -w+all
-LDFLAGS   := 
+LDFLAGS   := -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z noexecstack
+LDLIBS    := -lSDL3
 
 SRC_DIR   := src
 BUILD_DIR := build
@@ -15,7 +16,7 @@ OBJS := $(patsubst $(SRC_DIR)/%.asm,$(BUILD_DIR)/%.o,$(SRCS))
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(LD) $(LDFLAGS) -o $@ $^
+	$(LD) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.asm | $(BUILD_DIR)
 	$(ASM) $(ASFLAGS) -o $@ $<
