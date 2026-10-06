@@ -118,5 +118,5 @@ _start:
 
     ; void exit_group(int status)
     mov eax, SYS_EXIT_GROUP
-    xor edi, ebx
+    mov edi, ebx
     syscall
