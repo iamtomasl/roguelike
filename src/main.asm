@@ -7,6 +7,8 @@ extern platform_shutdown
 extern platform_log_error
 extern platform_handle_events
 extern platform_render_frame
+extern ecs_create_entity
+extern ecs_destroy_entity
 
 section .text
 global _start
@@ -18,6 +20,18 @@ _start:
     call platform_init
     test al, al
     jz .error
+
+    ; u32 ecs_create_entity(void)
+    call ecs_create_entity
+    call ecs_create_entity
+    call ecs_create_entity
+
+    ; void ecs_destroy_entity(u32 id)
+    mov edi, 1
+    call ecs_destroy_entity
+
+    ; u32 ecs_create_entity(void)
+    call ecs_create_entity
     
 .frame:
     ; bool platform_handle_events(void)
