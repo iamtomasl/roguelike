@@ -55,84 +55,29 @@ error_format: db "%s", 0
 
 section .bss
 alignb 8
-event: resb SDL_EVENT_SIZE
+window:   resq 1
+renderer: resq 1
+event:    resb SDL_EVENT_SIZE
 
 section .text
 global _start
 
 _start:
     mov ebx, 1
-    xor r12d, r12d
-    xor r13d, r13d
 
-    ; bool SDL_Init(SDL_InitFlags flags)
-    mov edi, SDL_INIT_VIDEO
-    call SDL_Init wrt ..plt
+    ; bool platform_init(void)
+    call platform_init
     test al, al
     jz .error
-
-    ; SDL_Window *SDL_CreateWindow(const char *title, int w, int h, SDL_WindowFlags flags)
-    lea rdi, [window_title]
-    mov esi, WINDOW_WIDTH
-    mov edx, WINDOW_HEIGHT
-    xor ecx, ecx
-    call SDL_CreateWindow wrt ..plt
-    test rax, rax
-    jz .error
-    mov r12, rax
-
-    ; SDL_Renderer *SDL_CreateRenderer(SDL_Window *window, const char *name)
-    mov rdi, r12
-    xor esi, esi
-    call SDL_CreateRenderer wrt ..plt
-    test rax, rax
-    jz .error
-    mov r13, rax
-
-    ; bool SDL_SetRenderVSync(SDL_Renderer *renderer, int vsync)
-    mov rdi, r13
-    mov esi, 1
-    call SDL_SetRenderVSync wrt ..plt
-    test al, al
-    jz .error
-
+    
 .frame:
-.poll:
-    ; bool SDL_PollEvent(SDL_Event *event)
-    lea rdi, [event]
-    call SDL_PollEvent wrt ..plt
+    ; bool handle_events(void)
+    call handle_events
     test al, al
-    jz .render
+    jz .done
 
-    mov eax, [event + SDL_CommonEvent.type]
-    cmp eax, SDL_EVENT_QUIT
-    je .done
-    cmp eax, SDL_EVENT_KEY_DOWN
-    jne .poll
-    cmp dword [event + SDL_KeyboardEvent.key], SDLK_ESCAPE
-    je .done
-    jmp .poll
-
-.render:
-    ; bool SDL_SetRenderDrawColor(SDL_Renderer *renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a)
-    mov rdi, r13
-    mov esi, 0x14
-    mov edx, 0x14
-    mov ecx, 0x1e
-    mov r8d, 0xff
-    call SDL_SetRenderDrawColor wrt ..plt
-    test al, al
-    jz .error
-
-    ; bool SDL_RenderClear(SDL_Renderer *renderer)
-    mov rdi, r13
-    call SDL_RenderClear wrt ..plt
-    test al, al
-    jz .error
-
-    ; bool SDL_RenderPresent(SDL_Renderer *renderer)
-    mov rdi, r13
-    call SDL_RenderPresent wrt ..plt
+    ; bool render_frame(void)
+    call render_frame
     test al, al
     jz .error
 
@@ -140,7 +85,7 @@ _start:
 
 .done:
     xor ebx, ebx
-    jmp .cleanup
+    jmp .shutdown
 
 .error:
     ; const char *SDL_GetError(void)
@@ -152,27 +97,152 @@ _start:
     xor eax, eax
     call SDL_Log wrt ..plt
 
-.cleanup:
-    test r13, r13
-    jz .destroy_window
-
-    ; void SDL_DestroyRenderer(SDL_Renderer *renderer)
-    mov rdi, r13
-    call SDL_DestroyRenderer wrt ..plt
-
-.destroy_window:
-    test r12, r12
-    jz .quit
-
-    ; void SDL_DestroyWindow(SDL_Window *window)
-    mov rdi, r12
-    call SDL_DestroyWindow wrt ..plt
-
-.quit:
-    ; void SDL_Quit(void)
-    call SDL_Quit wrt ..plt
+.shutdown:
+    ; void platform_shutdown(void)
+    call platform_shutdown
 
     ; void exit_group(int status)
     mov eax, SYS_EXIT_GROUP
     mov edi, ebx
     syscall
+
+; bool platform_init(void)
+platform_init:
+    push rbp
+    mov rbp, rsp
+
+    ; bool SDL_Init(SDL_InitFlags flags)
+    mov edi, SDL_INIT_VIDEO
+    call SDL_Init wrt ..plt
+    test al, al
+    jz .fail
+
+    ; SDL_Window *SDL_CreateWindow(const char *title, int w, int h, SDL_WindowFlags flags)
+    lea rdi, [window_title]
+    mov esi, WINDOW_WIDTH
+    mov edx, WINDOW_HEIGHT
+    xor ecx, ecx
+    call SDL_CreateWindow wrt ..plt
+    test rax, rax
+    jz .fail
+    mov [window], rax
+
+    ; SDL_Renderer *SDL_CreateRenderer(SDL_Window *window, const char *name)
+    mov rdi, [window]
+    xor esi, esi
+    call SDL_CreateRenderer wrt ..plt
+    test rax, rax
+    jz .fail
+    mov [renderer], rax
+
+    ; bool SDL_SetRenderVSync(SDL_Renderer *renderer, int vsync)
+    mov rdi, [renderer]
+    mov esi, 1
+    call SDL_SetRenderVSync wrt ..plt
+    test al, al
+    jz .fail
+
+    mov eax, 1
+    pop rbp
+    ret
+
+.fail:
+    xor eax, eax
+    pop rbp
+    ret
+
+; void platform_shutdown(void)
+platform_shutdown:
+    push rbp
+    mov rbp, rsp
+
+    mov rdi, [renderer]
+    test rdi, rdi
+    jz .destroy_window
+
+    ; void SDL_DestroyRenderer(SDL_Renderer *renderer)
+    call SDL_DestroyRenderer wrt ..plt
+    mov qword [renderer], 0
+
+.destroy_window:
+    mov rdi, [window]
+    test rdi, rdi
+    jz .quit
+
+    ; void SDL_DestroyWindow(SDL_Window *window)
+    call SDL_DestroyWindow wrt ..plt
+    mov qword [window], 0
+
+.quit:
+    ; void SDL_Quit(void)
+    call SDL_Quit wrt ..plt
+
+    pop rbp
+    ret
+
+; bool handle_events(void)
+handle_events:
+    push rbp
+    mov rbp, rsp
+
+.poll:
+    ; bool SDL_PollEvent(SDL_Event *event)
+    lea rdi, [event]
+    call SDL_PollEvent wrt ..plt
+    test al, al
+    jz .keep_running
+
+    mov eax, [event + SDL_CommonEvent.type]
+    cmp eax, SDL_EVENT_QUIT
+    je .stop_running
+    cmp eax, SDL_EVENT_KEY_DOWN
+    jne .poll
+    cmp dword [event + SDL_KeyboardEvent.key], SDLK_ESCAPE
+    je .stop_running
+    jmp .poll
+
+.keep_running:
+    mov eax, 1
+    pop rbp
+    ret
+
+.stop_running:
+    xor eax, eax
+    pop rbp
+    ret
+
+; bool render_frame(void)
+render_frame:
+    push rbp
+    mov rbp, rsp
+
+    ; bool SDL_SetRenderDrawColor(SDL_Renderer *renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a)
+    mov rdi, [renderer]
+    mov esi, 0x14
+    mov edx, 0x14
+    mov ecx, 0x1e
+    mov r8d, 0xff
+    call SDL_SetRenderDrawColor wrt ..plt
+    test al, al
+    jz .fail
+
+    ; bool SDL_RenderClear(SDL_Renderer *renderer)
+    mov rdi, [renderer]
+    call SDL_RenderClear wrt ..plt
+    test al, al
+    jz .fail
+
+    ; bool SDL_RenderPresent(SDL_Renderer *renderer)
+    mov rdi, [renderer]
+    call SDL_RenderPresent wrt ..plt
+    test al, al
+    jz .fail
+
+    mov eax, 1
+    pop rbp
+    ret
+
+.fail:
+    xor eax, eax
+    pop rbp
+    ret
