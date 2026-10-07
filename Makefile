@@ -1,15 +1,16 @@
-ASM       := nasm
-LD        := ld
-ASFLAGS   := -f elf64 -g -F dwarf -w+all -w-reloc-rel-dword
-LDFLAGS   := -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z noexecstack
-LDLIBS    := -lSDL3
-
 SRC_DIR   := src
 BUILD_DIR := build
 TARGET    := $(BUILD_DIR)/roguelike
 
+ASM       := nasm
+LD        := ld
+ASFLAGS   := -f elf64 -g -F dwarf -w+all -w-reloc-rel-dword -I $(SRC_DIR)/
+LDFLAGS   := -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z noexecstack
+LDLIBS    := -lSDL3
+
 SRCS := $(wildcard $(SRC_DIR)/*.asm)
 OBJS := $(patsubst $(SRC_DIR)/%.asm,$(BUILD_DIR)/%.o,$(SRCS))
+DEPS := $(OBJS:.o=.d)
 
 .PHONY: all run clean
 
@@ -19,7 +20,7 @@ $(TARGET): $(OBJS)
 	$(LD) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.asm | $(BUILD_DIR)
-	$(ASM) $(ASFLAGS) -o $@ $<
+	$(ASM) $(ASFLAGS) -MD $(@:.o=.d) -MP -o $@ $<
 
 $(BUILD_DIR):
 	mkdir -p $@
@@ -29,3 +30,5 @@ run: $(TARGET)
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+-include $(DEPS)
