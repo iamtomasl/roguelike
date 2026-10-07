@@ -9,7 +9,8 @@ extern platform_handle_events
 extern platform_begin_render
 extern platform_end_render
 extern ecs_create_entity
-extern ecs_destroy_entity
+extern ecs_add_position
+extern ecs_add_renderable
 
 section .text
 global _start
@@ -24,16 +25,49 @@ _start:
 
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
-    call ecs_create_entity
-    call ecs_create_entity
+    mov r12d, eax
 
-    ; void ecs_destroy_entity(u32 id)
-    mov edi, 1
-    call ecs_destroy_entity
+    ; void ecs_add_position(u32 id, i32 x, i32 y)
+    mov edi, r12d
+    mov esi, 5
+    mov edx, 3
+    call ecs_add_position
+
+    ; void ecs_add_renderable(u32 id, u32 color)
+    mov edi, r12d
+    mov esi, 0xf0d040ff
+    call ecs_add_renderable
 
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
-    
+    mov r12d, eax
+
+    ; void ecs_add_position(u32 id, i32 x, i32 y)
+    mov edi, r12d
+    mov esi, 9
+    mov edx, 4
+    call ecs_add_position
+
+    ; void ecs_add_renderable(u32 id, u32 color)
+    mov edi, r12d
+    mov esi, 0x40c040ff
+    call ecs_add_renderable
+
+    ; u32 ecs_create_entity(void)
+    call ecs_create_entity
+    mov r12d, eax
+
+    ; void ecs_add_position(u32 id, i32 x, i32 y)
+    mov edi, r12d
+    mov esi, 2
+    mov edx, 7
+    call ecs_add_position
+
+    ; void ecs_add_renderable(u32 id, u32 color)
+    mov edi, r12d
+    mov esi, 0xd04040ff
+    call ecs_add_renderable
+
 .frame:
     ; bool platform_handle_events(void)
     call platform_handle_events
