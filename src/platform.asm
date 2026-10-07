@@ -1,9 +1,10 @@
 default rel
 
+%include "platform.inc"
+
 SDL_INIT_VIDEO               equ 0x00000020
 SDL_EVENT_QUIT               equ 0x100
 SDL_EVENT_KEY_DOWN           equ 0x300
-SDLK_ESCAPE                  equ 0x1b
 SDL_EVENT_SIZE               equ 128
 SDL_LOG_CATEGORY_APPLICATION equ 0
 
@@ -56,7 +57,7 @@ extern SDL_RenderFillRect
 
 global platform_init
 global platform_shutdown
-global platform_handle_events
+global platform_poll_event
 global platform_begin_render
 global platform_end_render
 global platform_fill_rect
@@ -75,7 +76,7 @@ section .bss
 alignb 8
 window:   resq 1
 renderer: resq 1
-event:    resb SDL_EVENT_SIZE
+sdl_event:    resb SDL_EVENT_SIZE
 
 section .text
 
@@ -172,34 +173,45 @@ platform_shutdown:
     pop rbp
     ret
 
-; bool platform_handle_events(void)
-platform_handle_events:
+; bool platform_poll_event(PlatformEvent *event)
+platform_poll_event:
     push rbp
     mov rbp, rsp
+    push rbx
+    sub rsp, 8
+
+    mov rbx, rdi
 
 .poll:
     ; bool SDL_PollEvent(SDL_Event *event)
-    lea rdi, [event]
+    lea rdi, [sdl_event]
     call SDL_PollEvent wrt ..plt
     test al, al
-    jz .keep_running
+    jz .exit
 
-    mov eax, [event + SDL_CommonEvent.type]
+    mov eax, [sdl_event + SDL_CommonEvent.type]
     cmp eax, SDL_EVENT_QUIT
-    je .stop_running
+    je .quit
     cmp eax, SDL_EVENT_KEY_DOWN
-    jne .poll
-    cmp dword [event + SDL_KeyboardEvent.key], SDLK_ESCAPE
-    je .stop_running
+    je .keydown
     jmp .poll
 
-.keep_running:
-    mov eax, 1
-    pop rbp
-    ret
+.quit:
+    mov dword [rbx + PlatformEvent.type], PLATFORM_EVENT_QUIT
+    mov dword [rbx + PlatformEvent.scancode], 0
+    jmp .translated
 
-.stop_running:
-    xor eax, eax
+.keydown:
+    mov dword [rbx + PlatformEvent.type], PLATFORM_EVENT_KEY_DOWN
+    mov eax, [sdl_event + SDL_KeyboardEvent.scancode]
+    mov [rbx + PlatformEvent.scancode], eax
+    
+.translated:
+    mov eax, 1
+
+.exit:
+    add rsp, 8
+    pop rbx
     pop rbp
     ret
 

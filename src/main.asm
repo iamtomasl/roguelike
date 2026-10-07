@@ -1,5 +1,7 @@
 default rel
 
+%include "platform.inc"
+
 SYS_EXIT_GROUP equ 231
 
 WINDOW_WIDTH  equ 800
@@ -8,7 +10,7 @@ CLEAR_COLOR   equ 0x14141eff
 
 extern platform_init
 extern platform_shutdown
-extern platform_handle_events
+extern platform_poll_event
 extern platform_begin_render
 extern platform_end_render
 extern ecs_create_entity
@@ -18,6 +20,10 @@ extern system_render
 
 section .rodata
 window_title: db "roguelike", 0
+
+section .bss
+alignb 4
+event: resb PlatformEvent_size
 
 section .text
 global _start
@@ -79,8 +85,8 @@ _start:
     call add_renderable
 
 .frame:
-    ; bool platform_handle_events(void)
-    call platform_handle_events
+    ; bool process_events(void)
+    call process_events
     test al, al
     jz .done
 
@@ -113,4 +119,35 @@ _start:
     mov eax, SYS_EXIT_GROUP
     mov edi, ebx
     syscall
+
+; bool process_events(void)
+process_events:
+    push rbp
+    mov rbp, rsp
+
+.poll:
+    ; bool platform_poll_event(PlatformEvent *event)
+    lea rdi, [event]
+    call platform_poll_event
+    test al, al
+    jz .keep_running
+
+    mov eax, [event + PlatformEvent.type]
+    cmp eax, PLATFORM_EVENT_QUIT
+    je .stop_running
+    cmp eax, PLATFORM_EVENT_KEY_DOWN
+    jne .poll
+    cmp dword [event + PlatformEvent.scancode], KEY_ESCAPE
+    je .stop_running
+    jmp .poll
+
+.keep_running:
+    mov eax, 1
+    pop rbp
+    ret
+
+.stop_running:
+    xor eax, eax
+    pop rbp
+    ret
 
