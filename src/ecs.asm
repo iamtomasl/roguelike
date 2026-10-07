@@ -6,6 +6,7 @@ global ecs_masks
 global ecs_create_entity
 global ecs_destroy_entity
 global ecs_attach_component
+global ecs_detach_component
 
 section .bss
 alignb 8
@@ -55,6 +56,27 @@ ecs_attach_component:
     test qword [rcx + rax*8], ECS_ALIVE
     jz .fail
     or [rcx + rax*8], rsi
+
+    mov eax, 1
+    ret
+
+.fail:
+    xor eax, eax
+    ret
+
+; bool ecs_detach_component(u32 id, u64 component)
+ecs_detach_component:
+    mov eax, edi
+    cmp eax, MAX_ENTITIES
+    jae .fail
+
+    lea rcx, [ecs_masks]
+    test qword [rcx + rax*8], ECS_ALIVE
+    jz .fail
+
+    and rsi, ~ECS_ALIVE
+    not rsi
+    and [rcx + rax*8], rsi
 
     mov eax, 1
     ret
