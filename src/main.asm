@@ -11,6 +11,7 @@ extern platform_end_render
 extern ecs_create_entity
 extern ecs_add_position
 extern ecs_add_renderable
+extern system_render
 
 section .text
 global _start
@@ -78,6 +79,9 @@ _start:
     call platform_begin_render
     test al, al
     jz .error
+
+    ; void system_render(void)
+    call system_render
 
     ; bool platform_end_render(void)
     call platform_end_render

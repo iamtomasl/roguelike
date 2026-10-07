@@ -8,6 +8,15 @@ SDL_EVENT_SIZE     equ 128
 
 WINDOW_WIDTH  equ 800
 WINDOW_HEIGHT equ 600
+CELL_SIZE     equ 20
+
+; struct SDL_FRect { float x; float y; float w; float h; }
+struc SDL_FRect
+    .x: resd 1
+    .y: resd 1
+    .w: resd 1
+    .h: resd 1
+endstruc
 
 ; struct SDL_CommonEvent { Uint32 type; Uint32 reserved; Uint64 timestamp; }
 struc SDL_CommonEvent
@@ -46,6 +55,7 @@ extern SDL_SetRenderVSync
 extern SDL_SetRenderDrawColor
 extern SDL_RenderClear
 extern SDL_RenderPresent
+extern SDL_RenderFillRect
 
 global platform_init
 global platform_shutdown
@@ -53,6 +63,7 @@ global platform_log_error
 global platform_handle_events
 global platform_begin_render
 global platform_end_render
+global platform_draw_cell
 
 section .rodata
 window_title: db "roguelike", 0
@@ -229,3 +240,43 @@ platform_end_render:
 
     pop rbp
     ret   
+
+; void platform_draw_cell(i32 x, i32 y, u32 color)
+platform_draw_cell:
+    push rbp
+    mov rbp, rsp
+    sub rsp, SDL_FRect_size
+
+    imul edi, edi, CELL_SIZE
+    cvtsi2ss xmm0, edi
+    movss [rsp + SDL_FRect.x], xmm0
+
+    imul esi, esi, CELL_SIZE
+    cvtsi2ss xmm0, esi
+    movss [rsp + SDL_FRect.y], xmm0
+
+    mov eax, CELL_SIZE
+    cvtsi2ss xmm0, eax
+    movss [rsp + SDL_FRect.w], xmm0
+    movss [rsp + SDL_FRect.h], xmm0
+
+    mov eax, edx
+    movzx r8d, al
+    shr eax, 8
+    movzx ecx, al
+    shr eax, 8
+    movzx edx, al
+    shr eax, 8
+    mov esi, eax
+
+    ; bool SDL_SetRenderDrawColor(SDL_Renderer *renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a)
+    mov rdi, [renderer]
+    call SDL_SetRenderDrawColor wrt ..plt
+
+    ; bool SDL_RenderFillRect(SDL_Renderer *renderer, const SDL_FRect *rect)
+    mov rdi, [renderer]
+    mov rsi, rsp
+    call SDL_RenderFillRect wrt ..plt
+
+    leave
+    ret
