@@ -8,7 +8,6 @@ CLEAR_COLOR   equ 0x14141eff
 
 extern platform_init
 extern platform_shutdown
-extern platform_log_error
 extern platform_handle_events
 extern platform_begin_render
 extern platform_end_render
@@ -106,9 +105,6 @@ _start:
     jmp .shutdown
 
 .error:
-    ; void platform_log_error(void)
-    call platform_log_error
-
 .shutdown:
     ; void platform_shutdown(void)
     call platform_shutdown

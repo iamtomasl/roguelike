@@ -1,10 +1,11 @@
 default rel
 
-SDL_INIT_VIDEO     equ 0x00000020
-SDL_EVENT_QUIT     equ 0x100
-SDL_EVENT_KEY_DOWN equ 0x300
-SDLK_ESCAPE        equ 0x1b
-SDL_EVENT_SIZE     equ 128
+SDL_INIT_VIDEO               equ 0x00000020
+SDL_EVENT_QUIT               equ 0x100
+SDL_EVENT_KEY_DOWN           equ 0x300
+SDLK_ESCAPE                  equ 0x1b
+SDL_EVENT_SIZE               equ 128
+SDL_LOG_CATEGORY_APPLICATION equ 0
 
 ; struct SDL_FRect { float x; float y; float w; float h; }
 struc SDL_FRect
@@ -41,7 +42,7 @@ endstruc
 extern SDL_Init
 extern SDL_Quit
 extern SDL_GetError
-extern SDL_Log
+extern SDL_LogError
 extern SDL_PollEvent
 extern SDL_CreateWindow
 extern SDL_DestroyWindow
@@ -55,14 +56,20 @@ extern SDL_RenderFillRect
 
 global platform_init
 global platform_shutdown
-global platform_log_error
 global platform_handle_events
 global platform_begin_render
 global platform_end_render
 global platform_fill_rect
 
 section .rodata
-error_format: db "%s", 0
+error_format:              db "%s failed: %s", 0
+ctx_init:                  db "SDL_Init", 0
+ctx_create_window:         db "SDL_CreateWindow", 0
+ctx_create_renderer:       db "SDL_CreateRenderer", 0
+ctx_set_render_vsync:      db "SDL_SetRenderVSync", 0
+ctx_set_render_draw_color: db "SDL_SetRenderDrawColor", 0
+ctx_render_clear:          db "SDL_RenderClear", 0
+ctx_render_present:        db "SDL_RenderPresent", 0
 
 section .bss
 alignb 8
@@ -88,6 +95,7 @@ platform_init:
     ; bool SDL_Init(SDL_InitFlags flags)
     mov edi, SDL_INIT_VIDEO
     call SDL_Init wrt ..plt
+    lea rdi, [ctx_init]
     test al, al
     jz .fail
 
@@ -97,6 +105,7 @@ platform_init:
     mov edx, r14d
     xor ecx, ecx
     call SDL_CreateWindow wrt ..plt
+    lea rdi, [ctx_create_window]
     test rax, rax
     jz .fail
     mov [window], rax
@@ -105,6 +114,7 @@ platform_init:
     mov rdi, [window]
     xor esi, esi
     call SDL_CreateRenderer wrt ..plt
+    lea rdi, [ctx_create_renderer]
     test rax, rax
     jz .fail
     mov [renderer], rax
@@ -113,6 +123,7 @@ platform_init:
     mov rdi, [renderer]
     mov esi, 1
     call SDL_SetRenderVSync wrt ..plt
+    lea rdi, [ctx_set_render_vsync]
     test al, al
     jz .fail
 
@@ -120,6 +131,8 @@ platform_init:
     jmp .exit
 
 .fail:
+    ; void log_sdl_error(const char *context)
+    call log_sdl_error
     xor eax, eax
 
 .exit:
@@ -155,23 +168,6 @@ platform_shutdown:
 .quit:
     ; void SDL_Quit(void)
     call SDL_Quit wrt ..plt
-
-    pop rbp
-    ret
-
-; void platform_log_error(void)
-platform_log_error:
-    push rbp
-    mov rbp, rsp
-
-    ; const char *SDL_GetError(void)
-    call SDL_GetError wrt ..plt
-
-    ; void SDL_Log(const char *fmt, ...)
-    lea rdi, [error_format]
-    mov rsi, rax
-    xor eax, eax
-    call SDL_Log wrt ..plt
 
     pop rbp
     ret
@@ -214,12 +210,14 @@ platform_begin_render:
 
     ; bool set_draw_color(u32 color)
     call set_draw_color
+    lea rdi, [ctx_set_render_draw_color]
     test al, al
     jz .fail
 
     ; bool SDL_RenderClear(SDL_Renderer *renderer)
     mov rdi, [renderer]
     call SDL_RenderClear wrt ..plt
+    lea rdi, [ctx_render_clear]
     test al, al
     jz .fail
 
@@ -228,6 +226,8 @@ platform_begin_render:
     ret
 
 .fail:
+    ; void log_sdl_error(const char *context)
+    call log_sdl_error
     xor eax, eax
     pop rbp
     ret
@@ -240,9 +240,20 @@ platform_end_render:
     ; bool SDL_RenderPresent(SDL_Renderer *renderer)
     mov rdi, [renderer]
     call SDL_RenderPresent wrt ..plt
+    lea rdi, [ctx_render_present]
+    test al, al
+    jz .fail
 
+    mov eax, 1
     pop rbp
-    ret   
+    ret
+
+.fail:
+    ; void log_sdl_error(const char *context)
+    call log_sdl_error
+    xor eax, eax
+    pop rbp
+    ret
 
 ; void platform_fill_rect(float x, float y, float w, float h, u32 color)
 platform_fill_rect:
@@ -284,5 +295,30 @@ set_draw_color:
     mov rdi, [renderer]
     call SDL_SetRenderDrawColor wrt ..plt
 
+    pop rbp
+    ret
+
+; void log_sdl_error(const char *context)
+log_sdl_error:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    sub rsp, 8
+
+    mov rbx, rdi
+
+    ; const char *SDL_GetError(void)
+    call SDL_GetError wrt ..plt
+
+    ; void SDL_LogError(int category, const char *fmt, ...)
+    mov edi, SDL_LOG_CATEGORY_APPLICATION
+    lea rsi, [error_format]
+    mov rdx, rbx
+    mov rcx, rax
+    xor eax, eax
+    call SDL_LogError wrt ..plt
+
+    add rsp, 8
+    pop rbx
     pop rbp
     ret
