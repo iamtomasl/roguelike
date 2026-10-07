@@ -6,8 +6,6 @@ SDL_EVENT_KEY_DOWN equ 0x300
 SDLK_ESCAPE        equ 0x1b
 SDL_EVENT_SIZE     equ 128
 
-CELL_SIZE     equ 20
-
 ; struct SDL_FRect { float x; float y; float w; float h; }
 struc SDL_FRect
     .x: resd 1
@@ -61,7 +59,7 @@ global platform_log_error
 global platform_handle_events
 global platform_begin_render
 global platform_end_render
-global platform_draw_cell
+global platform_fill_rect
 
 section .rodata
 error_format: db "%s", 0
@@ -246,27 +244,18 @@ platform_end_render:
     pop rbp
     ret   
 
-; void platform_draw_cell(i32 x, i32 y, u32 color)
-platform_draw_cell:
+; void platform_fill_rect(float x, float y, float w, float h, u32 color)
+platform_fill_rect:
     push rbp
     mov rbp, rsp
     sub rsp, SDL_FRect_size
 
-    imul edi, edi, CELL_SIZE
-    cvtsi2ss xmm0, edi
     movss [rsp + SDL_FRect.x], xmm0
-
-    imul esi, esi, CELL_SIZE
-    cvtsi2ss xmm0, esi
-    movss [rsp + SDL_FRect.y], xmm0
-
-    mov eax, CELL_SIZE
-    cvtsi2ss xmm0, eax
-    movss [rsp + SDL_FRect.w], xmm0
-    movss [rsp + SDL_FRect.h], xmm0
+    movss [rsp + SDL_FRect.y], xmm1
+    movss [rsp + SDL_FRect.w], xmm2
+    movss [rsp + SDL_FRect.h], xmm3
 
     ; bool set_draw_color(u32 color)
-    mov edi, edx
     call set_draw_color
 
     ; bool SDL_RenderFillRect(SDL_Renderer *renderer, const SDL_FRect *rect)

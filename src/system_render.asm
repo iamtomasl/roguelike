@@ -2,12 +2,13 @@ default rel
 
 %include "ecs.inc"
 
+CELL_SIZE       equ 20
 RENDER_REQUIRED equ COMPONENT_POSITION | COMPONENT_RENDERABLE
 
 extern ecs_masks
 extern ecs_positions
 extern ecs_renderables
-extern platform_draw_cell
+extern platform_fill_rect
 
 global system_render
 
@@ -30,13 +31,21 @@ system_render:
     jne .next
 
     lea rcx, [ecs_positions]
-    mov edi, [rcx + rbx*Position_size + Position.x]
-    mov esi, [rcx + rbx*Position_size + Position.y]
+    mov eax, [rcx + rbx*Position_size + Position.x]
+    imul eax, eax, CELL_SIZE
+    cvtsi2ss xmm0, eax
+    mov eax, [rcx + rbx*Position_size + Position.y]
+    imul eax, eax, CELL_SIZE
+    cvtsi2ss xmm1, eax
+    mov eax, CELL_SIZE
+    cvtsi2ss xmm2, eax
+    movaps xmm3, xmm2
+    
     lea rcx, [ecs_renderables]
-    mov edx, [rcx + rbx*Renderable_size + Renderable.color]
+    mov edi, [rcx + rbx*Renderable_size + Renderable.color]
 
-    ; void platform_draw_cell(i32 x, i32 y, u32 color)
-    call platform_draw_cell
+    ; void platform_fill_rect(float x, float y, float w, float h, u32 color)
+    call platform_fill_rect
 
 .next:
     inc ebx
