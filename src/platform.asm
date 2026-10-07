@@ -6,8 +6,6 @@ SDL_EVENT_KEY_DOWN equ 0x300
 SDLK_ESCAPE        equ 0x1b
 SDL_EVENT_SIZE     equ 128
 
-WINDOW_WIDTH  equ 800
-WINDOW_HEIGHT equ 600
 CELL_SIZE     equ 20
 
 ; struct SDL_FRect { float x; float y; float w; float h; }
@@ -66,7 +64,6 @@ global platform_end_render
 global platform_draw_cell
 
 section .rodata
-window_title: db "roguelike", 0
 error_format: db "%s", 0
 
 section .bss
@@ -77,10 +74,18 @@ event:    resb SDL_EVENT_SIZE
 
 section .text
 
-; bool platform_init(void)
+; bool platform_init(const char *title, i32 width, i32 height)
 platform_init:
     push rbp
     mov rbp, rsp
+    push r12
+    push r13
+    push r14
+    sub rsp, 8
+
+    mov r12, rdi
+    mov r13d, esi
+    mov r14d, edx
 
     ; bool SDL_Init(SDL_InitFlags flags)
     mov edi, SDL_INIT_VIDEO
@@ -89,9 +94,9 @@ platform_init:
     jz .fail
 
     ; SDL_Window *SDL_CreateWindow(const char *title, int w, int h, SDL_WindowFlags flags)
-    lea rdi, [window_title]
-    mov esi, WINDOW_WIDTH
-    mov edx, WINDOW_HEIGHT
+    mov rdi, r12
+    mov esi, r13d
+    mov edx, r14d
     xor ecx, ecx
     call SDL_CreateWindow wrt ..plt
     test rax, rax
@@ -114,11 +119,16 @@ platform_init:
     jz .fail
 
     mov eax, 1
-    pop rbp
-    ret
+    jmp .exit
 
 .fail:
     xor eax, eax
+
+.exit:
+    add rsp, 8
+    pop r14
+    pop r13
+    pop r12
     pop rbp
     ret
 
@@ -199,18 +209,13 @@ platform_handle_events:
     pop rbp
     ret
 
-; bool platform_begin_render(void)
+; bool platform_begin_render(u32 clear_color)
 platform_begin_render:
     push rbp
     mov rbp, rsp
 
-    ; bool SDL_SetRenderDrawColor(SDL_Renderer *renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a)
-    mov rdi, [renderer]
-    mov esi, 0x14
-    mov edx, 0x14
-    mov ecx, 0x1e
-    mov r8d, 0xff
-    call SDL_SetRenderDrawColor wrt ..plt
+    ; bool set_draw_color(u32 color)
+    call set_draw_color
     test al, al
     jz .fail
 
@@ -260,7 +265,24 @@ platform_draw_cell:
     movss [rsp + SDL_FRect.w], xmm0
     movss [rsp + SDL_FRect.h], xmm0
 
-    mov eax, edx
+    ; bool set_draw_color(u32 color)
+    mov edi, edx
+    call set_draw_color
+
+    ; bool SDL_RenderFillRect(SDL_Renderer *renderer, const SDL_FRect *rect)
+    mov rdi, [renderer]
+    mov rsi, rsp
+    call SDL_RenderFillRect wrt ..plt
+
+    leave
+    ret
+
+; bool set_draw_color(u32 color)
+set_draw_color:
+    push rbp
+    mov rbp, rsp
+
+    mov eax, edi
     movzx r8d, al
     shr eax, 8
     movzx ecx, al
@@ -273,10 +295,5 @@ platform_draw_cell:
     mov rdi, [renderer]
     call SDL_SetRenderDrawColor wrt ..plt
 
-    ; bool SDL_RenderFillRect(SDL_Renderer *renderer, const SDL_FRect *rect)
-    mov rdi, [renderer]
-    mov rsi, rsp
-    call SDL_RenderFillRect wrt ..plt
-
-    leave
+    pop rbp
     ret

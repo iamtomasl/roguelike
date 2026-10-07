@@ -2,6 +2,10 @@ default rel
 
 SYS_EXIT_GROUP equ 231
 
+WINDOW_WIDTH  equ 800
+WINDOW_HEIGHT equ 600
+CLEAR_COLOR   equ 0x14141eff
+
 extern platform_init
 extern platform_shutdown
 extern platform_log_error
@@ -13,13 +17,19 @@ extern ecs_add_position
 extern ecs_add_renderable
 extern system_render
 
+section .rodata
+window_title: db "roguelike", 0
+
 section .text
 global _start
 
 _start:
     mov ebx, 1
 
-    ; bool platform_init(void)
+    ; bool platform_init(const char *title, i32 width, i32 height)
+    lea rsi, [window_title]
+    mov esi, WINDOW_WIDTH
+    mov edx, WINDOW_HEIGHT
     call platform_init
     test al, al
     jz .error
@@ -75,7 +85,8 @@ _start:
     test al, al
     jz .done
 
-    ; bool platform_begin_render(void)
+    ; bool platform_begin_render(u32 clear_color)
+    mov edi, CLEAR_COLOR
     call platform_begin_render
     test al, al
     jz .error
