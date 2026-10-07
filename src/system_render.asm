@@ -1,13 +1,13 @@
 default rel
 
-%include "ecs.inc"
+%include "components.inc"
 
 CELL_SIZE       equ 20
 RENDER_REQUIRED equ COMPONENT_POSITION | COMPONENT_RENDERABLE
 
 extern ecs_masks
-extern ecs_positions
-extern ecs_renderables
+extern positions
+extern renderables
 extern platform_fill_rect
 
 global system_render
@@ -30,7 +30,7 @@ system_render:
     cmp rax, RENDER_REQUIRED
     jne .next
 
-    lea rcx, [ecs_positions]
+    lea rcx, [positions]
     mov eax, [rcx + rbx*Position_size + Position.x]
     imul eax, eax, CELL_SIZE
     cvtsi2ss xmm0, eax
@@ -41,7 +41,7 @@ system_render:
     cvtsi2ss xmm2, eax
     movaps xmm3, xmm2
     
-    lea rcx, [ecs_renderables]
+    lea rcx, [renderables]
     mov edi, [rcx + rbx*Renderable_size + Renderable.color]
 
     ; void platform_fill_rect(float x, float y, float w, float h, u32 color)

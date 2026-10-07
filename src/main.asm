@@ -12,8 +12,8 @@ extern platform_handle_events
 extern platform_begin_render
 extern platform_end_render
 extern ecs_create_entity
-extern ecs_add_position
-extern ecs_add_renderable
+extern add_position
+extern add_renderable
 extern system_render
 
 section .rodata
@@ -41,12 +41,12 @@ _start:
     mov edi, r12d
     mov esi, 5
     mov edx, 3
-    call ecs_add_position
+    call add_position
 
     ; void ecs_add_renderable(u32 id, u32 color)
     mov edi, r12d
     mov esi, 0xf0d040ff
-    call ecs_add_renderable
+    call add_renderable
 
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
@@ -56,12 +56,12 @@ _start:
     mov edi, r12d
     mov esi, 9
     mov edx, 4
-    call ecs_add_position
+    call add_position
 
     ; void ecs_add_renderable(u32 id, u32 color)
     mov edi, r12d
     mov esi, 0x40c040ff
-    call ecs_add_renderable
+    call add_renderable
 
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
@@ -71,12 +71,12 @@ _start:
     mov edi, r12d
     mov esi, 2
     mov edx, 7
-    call ecs_add_position
+    call add_position
 
     ; void ecs_add_renderable(u32 id, u32 color)
     mov edi, r12d
     mov esi, 0xd04040ff
-    call ecs_add_renderable
+    call add_renderable
 
 .frame:
     ; bool platform_handle_events(void)
