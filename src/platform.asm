@@ -51,7 +51,8 @@ global platform_init
 global platform_shutdown
 global platform_log_error
 global platform_handle_events
-global platform_render_frame
+global platform_begin_render
+global platform_end_render
 
 section .rodata
 window_title: db "roguelike", 0
@@ -187,8 +188,8 @@ platform_handle_events:
     pop rbp
     ret
 
-; bool platform_render_frame(void)
-platform_render_frame:
+; bool platform_begin_render(void)
+platform_begin_render:
     push rbp
     mov rbp, rsp
 
@@ -208,12 +209,6 @@ platform_render_frame:
     test al, al
     jz .fail
 
-    ; bool SDL_RenderPresent(SDL_Renderer *renderer)
-    mov rdi, [renderer]
-    call SDL_RenderPresent wrt ..plt
-    test al, al
-    jz .fail
-
     mov eax, 1
     pop rbp
     ret
@@ -222,3 +217,15 @@ platform_render_frame:
     xor eax, eax
     pop rbp
     ret
+
+; bool platform_end_render(void)
+platform_end_render:
+    push rbp
+    mov rbp, rsp
+
+    ; bool SDL_RenderPresent(SDL_Renderer *renderer)
+    mov rdi, [renderer]
+    call SDL_RenderPresent wrt ..plt
+
+    pop rbp
+    ret   

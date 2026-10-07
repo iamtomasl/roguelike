@@ -6,7 +6,8 @@ extern platform_init
 extern platform_shutdown
 extern platform_log_error
 extern platform_handle_events
-extern platform_render_frame
+extern platform_begin_render
+extern platform_end_render
 extern ecs_create_entity
 extern ecs_destroy_entity
 
@@ -39,8 +40,13 @@ _start:
     test al, al
     jz .done
 
-    ; bool platform_render_frame(void)
-    call platform_render_frame
+    ; bool platform_begin_render(void)
+    call platform_begin_render
+    test al, al
+    jz .error
+
+    ; bool platform_end_render(void)
+    call platform_end_render
     test al, al
     jz .error
 
