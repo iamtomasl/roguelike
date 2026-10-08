@@ -7,9 +7,12 @@ MAP_HEIGHT equ 30
 TILE_FLOOR equ 0
 TILE_WALL  equ 1
 
-; struct TileType { u32 color; }
+TILE_FLAG_WALKABLE equ 1 << 0
+
+; struct TileType { u32 color; u32 flags; }
 struc TileType
     .color: resd 1
+    .flags: resd 1
 endstruc
 
 %endif

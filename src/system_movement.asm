@@ -8,6 +8,7 @@ extern ecs_masks
 extern ecs_detach_component
 extern positions
 extern move_intents
+extern map_is_walkable
 
 global system_movement
 
@@ -19,6 +20,8 @@ system_movement:
     mov rbp, rsp
     push rbx
     push r12
+    push r13
+    push r14
 
     xor ebx, ebx
     lea r12, [ecs_masks]
@@ -29,14 +32,25 @@ system_movement:
     cmp rax, MOVEMENT_REQUIRED
     jne .next
 
-    lea rcx, [move_intents]
-    mov eax, [rcx + rbx*MoveIntent_size + MoveIntent.dx]
-    mov edx, [rcx + rbx*MoveIntent_size + MoveIntent.dy]
+    lea rcx, [positions]
+    lea rdx, [move_intents]
+    mov r13d, [rcx + rbx*Position_size + Position.x]
+    add r13d, [rdx + rbx*MoveIntent_size + MoveIntent.dx]
+    mov r14d, [rcx + rbx*Position_size + Position.y]
+    add r14d, [rdx + rbx*MoveIntent_size + MoveIntent.dy]
+
+    ; bool map_is_walkable(i32 x, i32 y)
+    mov edi, r13d
+    mov esi, r14d
+    call map_is_walkable
+    test al, al
+    jz .detach
 
     lea rcx, [positions]
-    add [rcx + rbx*Position_size + Position.x], eax
-    add [rcx + rbx*Position_size + Position.y], edx
+    mov [rcx + rbx*Position_size + Position.x], r13d
+    mov [rcx + rbx*Position_size + Position.y], r14d
 
+.detach:
     ; bool ecs_detach_component(u32 id, u64 component)
     mov edi, ebx
     mov esi, COMPONENT_MOVE_INTENT
@@ -47,6 +61,8 @@ system_movement:
     cmp ebx, MAX_ENTITIES
     jb .loop
 
+    pop r14
+    pop r13
     pop r12
     pop rbx
     pop rbp
