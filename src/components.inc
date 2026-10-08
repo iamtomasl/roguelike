@@ -3,8 +3,10 @@
 
 %include "ecs.inc"
 
-COMPONENT_POSITION   equ 1 << (ECS_FIRST_COMPONENT_BIT + 0)
-COMPONENT_RENDERABLE equ 1 << (ECS_FIRST_COMPONENT_BIT + 1)
+COMPONENT_POSITION    equ 1 << (ECS_FIRST_COMPONENT_BIT + 0)
+COMPONENT_RENDERABLE  equ 1 << (ECS_FIRST_COMPONENT_BIT + 1)
+COMPONENT_PLAYER      equ 1 << (ECS_FIRST_COMPONENT_BIT + 2)
+COMPONENT_MOVE_INTENT equ 1 << (ECS_FIRST_COMPONENT_BIT + 3)
 
 ; struct Position { i32 x; i32 y; }
 struc Position
@@ -15,6 +17,12 @@ endstruc
 ; struct Renderable { u32 color; }
 struc Renderable
     .color: resd 1
+endstruc
+
+; struct MoveIntent { i32 dx; i32 dy; }
+struc MoveIntent
+    .dx: resd 1
+    .dy: resd 1
 endstruc
 
 %endif

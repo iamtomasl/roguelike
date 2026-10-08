@@ -1,6 +1,7 @@
 default rel
 
 %include "platform.inc"
+%include "components.inc"
 
 SYS_EXIT_GROUP equ 231
 
@@ -14,8 +15,11 @@ extern platform_poll_event
 extern platform_begin_render
 extern platform_end_render
 extern ecs_create_entity
+extern ecs_attach_component
 extern add_position
 extern add_renderable
+extern input_handle_key
+extern system_input
 extern system_render
 
 section .rodata
@@ -54,6 +58,11 @@ _start:
     mov esi, 0xf0d040ff
     call add_renderable
 
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov edi, r12d
+    mov esi, COMPONENT_PLAYER
+    call ecs_attach_component
+
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
     mov r12d, eax
@@ -89,6 +98,9 @@ _start:
     call process_events
     test al, al
     jz .done
+
+    ; void system_input(void)
+    call system_input
 
     ; bool platform_begin_render(u32 clear_color)
     mov edi, CLEAR_COLOR
@@ -137,8 +149,12 @@ process_events:
     je .stop_running
     cmp eax, PLATFORM_EVENT_KEY_DOWN
     jne .poll
-    cmp dword [event + PlatformEvent.scancode], KEY_ESCAPE
+    mov edi, [event + PlatformEvent.scancode]
+    cmp edi, KEY_ESCAPE
     je .stop_running
+
+    ; void input_handle_key(u32 scancode)
+    call input_handle_key
     jmp .poll
 
 .keep_running:

@@ -6,13 +6,16 @@ extern ecs_attach_component
 
 global positions
 global renderables
+global move_intents
 global add_position
 global add_renderable
+global add_move_intent
 
 section .bss
 alignb 8
-positions:   resb MAX_ENTITIES * Position_size
-renderables: resb MAX_ENTITIES * Renderable_size
+positions:    resb MAX_ENTITIES * Position_size
+renderables:  resb MAX_ENTITIES * Renderable_size
+move_intents: resb MAX_ENTITIES * MoveIntent_size
 
 section .text
 
@@ -67,6 +70,37 @@ add_renderable:
     mov [rcx + rbx*Renderable_size + Renderable.color], r12d
 
 .exit:
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; void add_move_intent(u32 id, i32 dx, i32 dy)
+add_move_intent:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+    push r13
+    sub rsp, 8
+
+    mov ebx, edi
+    mov r12d, esi
+    mov r13d, edx
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_MOVE_INTENT
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [move_intents]
+    mov [rcx + rbx*MoveIntent_size + MoveIntent.dx], r12d
+    mov [rcx + rbx*MoveIntent_size + MoveIntent.dy], r13d
+
+.exit:
+    add rsp, 8
+    pop r13
     pop r12
     pop rbx
     pop rbp
