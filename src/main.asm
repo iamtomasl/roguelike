@@ -14,6 +14,7 @@ extern platform_shutdown
 extern platform_poll_event
 extern platform_begin_render
 extern platform_end_render
+extern map_init
 extern ecs_create_entity
 extern ecs_attach_component
 extern add_position
@@ -43,6 +44,9 @@ _start:
     call platform_init
     test al, al
     jz .error
+
+    ; void map_init(void)
+    call map_init
 
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
