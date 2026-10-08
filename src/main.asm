@@ -20,6 +20,7 @@ extern add_position
 extern add_renderable
 extern input_handle_key
 extern system_input
+extern system_movement
 extern system_render
 
 section .rodata
@@ -101,6 +102,9 @@ _start:
 
     ; void system_input(void)
     call system_input
+
+    ; void system_movement(void)
+    call system_movement
 
     ; bool platform_begin_render(u32 clear_color)
     mov edi, CLEAR_COLOR
