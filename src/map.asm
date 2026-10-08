@@ -5,9 +5,19 @@ default rel
 MAP_SIZE equ MAP_WIDTH * MAP_HEIGHT
 
 global map_tiles
+global tile_types
 global map_init
 
 section .rodata
+align 4
+tile_types:
+    istruc TileType
+        at TileType.color, dd 0x22222cff
+    iend
+    istruc TileType
+        at TileType.color, dd 0x5a5a6eff
+    iend
+    
 map_layout:
     db "########################################"
     db "#...................#..................#"
@@ -41,6 +51,7 @@ map_layout:
     db "########################################"
 map_layout_end:
 
+; map_layout must be exactly MAP_SIZE bytes
 times (map_layout_end - map_layout) - MAP_SIZE db 0
 times MAP_SIZE - (map_layout_end - map_layout) db 0
 

@@ -1,8 +1,8 @@
 default rel
 
 %include "components.inc"
+%include "game.inc"
 
-CELL_SIZE       equ 20
 RENDER_REQUIRED equ COMPONENT_POSITION | COMPONENT_RENDERABLE
 
 extern ecs_masks

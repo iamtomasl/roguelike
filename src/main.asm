@@ -22,6 +22,7 @@ extern add_renderable
 extern input_handle_key
 extern system_input
 extern system_movement
+extern render_map
 extern system_render
 
 section .rodata
@@ -115,6 +116,9 @@ _start:
     call platform_begin_render
     test al, al
     jz .error
+
+    ; void render_map(void)
+    call render_map
 
     ; void system_render(void)
     call system_render
