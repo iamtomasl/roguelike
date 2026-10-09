@@ -2,5 +2,7 @@
 %define GAME_INC
 
 CELL_SIZE equ 20
+GLYPH_SIZE equ 20
+BACKGROUND_COLOR equ 0x14141eff
 
 %endif

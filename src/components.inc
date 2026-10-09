@@ -17,6 +17,7 @@ endstruc
 ; struct Renderable { u32 color; }
 struc Renderable
     .color: resd 1
+    .glyph: resd 1
 endstruc
 
 ; struct MoveIntent { i32 dx; i32 dy; }

@@ -12,7 +12,8 @@ TILE_FLAG_WALKABLE equ 1 << 0
 ; struct TileType { u32 color; u32 flags; }
 struc TileType
     .color: resd 1
-    .flags: resd 1
+    .glyph: resw 1
+    .flags: resw 1
 endstruc
 
 %endif

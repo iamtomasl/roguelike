@@ -50,15 +50,18 @@ add_position:
     pop rbp
     ret
 
-; void add_renderable(u32 id, u32 color)
+; void add_renderable(u32 id, u32 color, u32 glyph)
 add_renderable:
     push rbp
     mov rbp, rsp
     push rbx
     push r12
+    push r13
+    sub rsp, 8
     
     mov ebx, edi
     mov r12d, esi
+    mov r13d, edx
 
     ; bool ecs_attach_component(u32 id, u64 component)
     mov esi, COMPONENT_RENDERABLE
@@ -68,8 +71,11 @@ add_renderable:
 
     lea rcx, [renderables]
     mov [rcx + rbx*Renderable_size + Renderable.color], r12d
+    mov [rcx + rbx*Renderable_size + Renderable.glyph], r13d
 
 .exit:
+    add rsp, 8
+    pop r13
     pop r12
     pop rbx
     pop rbp

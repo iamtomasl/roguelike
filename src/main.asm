@@ -2,12 +2,12 @@ default rel
 
 %include "platform.inc"
 %include "components.inc"
+%include "game.inc"
 
 SYS_EXIT_GROUP equ 231
 
 WINDOW_WIDTH  equ 800
 WINDOW_HEIGHT equ 600
-CLEAR_COLOR   equ 0x14141eff
 
 extern platform_init
 extern platform_shutdown
@@ -70,9 +70,10 @@ _start:
     mov edx, 3
     call add_position
 
-    ; void ecs_add_renderable(u32 id, u32 color)
+    ; void ecs_add_renderable(u32 id, u32 color, u32 glyph)
     mov edi, r12d
     mov esi, 0xf0d040ff
+    mov edx, '@'
     call add_renderable
 
     ; bool ecs_attach_component(u32 id, u64 component)
@@ -90,9 +91,10 @@ _start:
     mov edx, 4
     call add_position
 
-    ; void ecs_add_renderable(u32 id, u32 color)
+    ; void ecs_add_renderable(u32 id, u32 color, u32 glyph)
     mov edi, r12d
     mov esi, 0x40c040ff
+    mov edx, 'g'
     call add_renderable
 
     ; u32 ecs_create_entity(void)
@@ -105,9 +107,10 @@ _start:
     mov edx, 7
     call add_position
 
-    ; void ecs_add_renderable(u32 id, u32 color)
+    ; void ecs_add_renderable(u32 id, u32 color, u32 glyph)
     mov edi, r12d
     mov esi, 0xd04040ff
+    mov edx, '!'
     call add_renderable
 
 .frame:
@@ -123,15 +126,17 @@ _start:
     call system_movement
 
     ; bool platform_begin_render(u32 clear_color)
-    mov edi, CLEAR_COLOR
+    mov edi, BACKGROUND_COLOR
     call platform_begin_render
     test al, al
     jz .error
 
-    ; void render_map(void)
+    ; void render_map(void *sheet)
+    mov rdi, [tile_sheet]
     call render_map
 
-    ; void system_render(void)
+    ; void system_render(void *sheet)
+    mov rdi, [tile_sheet]
     call system_render
 
     ; bool platform_end_render(void)

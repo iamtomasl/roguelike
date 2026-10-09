@@ -14,11 +14,13 @@ align 4
 tile_types:
     istruc TileType
         at TileType.color, dd 0x22222cff
-        at TileType.flags, dd TILE_FLAG_WALKABLE
+        at TileType.glyph, dw '.'
+        at TileType.flags, dw TILE_FLAG_WALKABLE
     iend
     istruc TileType
         at TileType.color, dd 0x5a5a6eff
-        at TileType.flags, dd 0
+        at TileType.glyph, dw '#'
+        at TileType.flags, dw 0
     iend
     
 map_layout:

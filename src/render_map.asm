@@ -1,25 +1,25 @@
 default rel
 
 %include "map.inc"
-%include "game.inc"
 
 extern map_tiles
 extern tile_types
-extern platform_fill_rect
+extern draw_glyph
 
 global render_map
 
 section .text
 
-; void render_map(void)
+; void render_map(void *sheet)
 render_map:
     push rbp
     mov rbp, rsp
     push rbx
     push r12
     push r13
-    sub rsp, 8
+    push r14
 
+    mov r14, rdi
     lea rbx, [map_tiles]
     xor r12d, r12d
 
@@ -28,21 +28,16 @@ render_map:
 
 .column:
     movzx eax, byte [rbx]
-    lea rcx, [tile_types]
-    mov edi, [rcx + rax*TileType_size + TileType.color]
+    lea rdx, [tile_types]
+    lea rax, [rdx + rax*TileType_size]
 
-    mov eax, r13d
-    imul eax, eax, CELL_SIZE
-    cvtsi2ss xmm0, eax
-    mov eax, r12d
-    imul eax, eax, CELL_SIZE
-    cvtsi2ss xmm1, eax
-    mov eax, CELL_SIZE
-    cvtsi2ss xmm2, eax
-    movaps xmm3, xmm2
-
-    ; void platform_fill_rect(float x, float y, float w, float h, u32 color)
-    call platform_fill_rect
+    ; void draw_glyph(void *sheet, i32 x, i32 y, u32 glyph, u32 color)
+    mov rdi, r14
+    mov esi, r13d
+    mov edx, r12d
+    movzx ecx, word [rax + TileType.glyph]
+    mov r8d, [rax + TileType.color]
+    call draw_glyph
 
     inc rbx
     inc r13d
@@ -53,7 +48,7 @@ render_map:
     cmp r12d, MAP_HEIGHT
     jb .row
 
-    add rsp, 8
+    pop r14
     pop r13
     pop r12
     pop rbx

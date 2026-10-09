@@ -8,19 +8,23 @@ RENDER_REQUIRED equ COMPONENT_POSITION | COMPONENT_RENDERABLE
 extern ecs_masks
 extern positions
 extern renderables
-extern platform_fill_rect
+extern fill_cell
+extern draw_glyph
 
 global system_render
 
 section .text
 
-; void system_render(void)
+; void system_render(void *sheet)
 system_render:
     push rbp
     mov rbp, rsp
     push rbx
     push r12
+    push r13
+    sub rsp, 8
 
+    mov r13, rdi
     xor ebx, ebx
     lea r12, [ecs_masks]
 
@@ -30,28 +34,30 @@ system_render:
     cmp rax, RENDER_REQUIRED
     jne .next
 
+    ; void fill_cell(i32 x, i32 y, u32 color)
     lea rcx, [positions]
-    mov eax, [rcx + rbx*Position_size + Position.x]
-    imul eax, eax, CELL_SIZE
-    cvtsi2ss xmm0, eax
-    mov eax, [rcx + rbx*Position_size + Position.y]
-    imul eax, eax, CELL_SIZE
-    cvtsi2ss xmm1, eax
-    mov eax, CELL_SIZE
-    cvtsi2ss xmm2, eax
-    movaps xmm3, xmm2
-    
-    lea rcx, [renderables]
-    mov edi, [rcx + rbx*Renderable_size + Renderable.color]
+    mov edi, [rcx + rbx*Position_size + Position.x]
+    mov esi, [rcx + rbx*Position_size + Position.y]
+    mov edx, BACKGROUND_COLOR
+    call fill_cell
 
-    ; void platform_fill_rect(float x, float y, float w, float h, u32 color)
-    call platform_fill_rect
+    ; void draw_glyph(void *sheet, i32 x, i32 y, u32 glyph, u32 color)
+    lea rax, [positions]
+    lea r8, [renderables]
+    mov rdi, r13
+    mov esi, [rax + rbx*Position_size + Position.x]
+    mov edx, [rax + rbx*Position_size + Position.y]
+    mov ecx, [r8 + rbx*Renderable_size + Renderable.glyph]
+    mov r8d, [r8 + rbx*Renderable_size + Renderable.color]
+    call draw_glyph
 
 .next:
     inc ebx
     cmp ebx, MAX_ENTITIES
     jb .loop
 
+    add rsp, 8
+    pop r13
     pop r12
     pop rbx
     pop rbp
