@@ -11,6 +11,8 @@ CLEAR_COLOR   equ 0x14141eff
 
 extern platform_init
 extern platform_shutdown
+extern platform_load_texture
+extern platform_destroy_texture
 extern platform_poll_event
 extern platform_begin_render
 extern platform_end_render
@@ -26,11 +28,13 @@ extern render_map
 extern system_render
 
 section .rodata
-window_title: db "roguelike", 0
+window_title:    db "roguelike", 0
+tile_sheet_path: db "assets/cp437_20x20.png", 0
 
 section .bss
-alignb 4
-event: resb PlatformEvent_size
+alignb 8
+tile_sheet: resq 1
+event:      resb PlatformEvent_size
 
 section .text
 global _start
@@ -45,6 +49,13 @@ _start:
     call platform_init
     test al, al
     jz .error
+
+    ; void *platform_load_texture(const char *path)
+    lea rdi, [tile_sheet_path]
+    call platform_load_texture
+    test rax, rax
+    jz .error
+    mov [tile_sheet], rax
 
     ; void map_init(void)
     call map_init
@@ -136,6 +147,10 @@ _start:
 
 .error:
 .shutdown:
+    ; void platform_destroy_texture(void *texture)
+    mov rdi, [tile_sheet]
+    call  platform_destroy_texture
+    
     ; void platform_shutdown(void)
     call platform_shutdown
 

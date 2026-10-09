@@ -6,7 +6,7 @@ ASM       := nasm
 LD        := ld
 ASFLAGS   := -f elf64 -g -F dwarf -w+all -w-reloc-rel-dword -I $(SRC_DIR)/
 LDFLAGS   := -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z noexecstack
-LDLIBS    := -lSDL3
+LDLIBS    := -lSDL3 -lSDL3_image
 
 SRCS := $(wildcard $(SRC_DIR)/*.asm)
 OBJS := $(patsubst $(SRC_DIR)/%.asm,$(BUILD_DIR)/%.o,$(SRCS))

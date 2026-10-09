@@ -7,6 +7,8 @@ SDL_EVENT_QUIT               equ 0x100
 SDL_EVENT_KEY_DOWN           equ 0x300
 SDL_EVENT_SIZE               equ 128
 SDL_LOG_CATEGORY_APPLICATION equ 0
+SDL_SCALEMODE_NEAREST        equ 0
+SDL_BLENDMODE_BLEND          equ 0x00000001
 
 ; struct SDL_FRect { float x; float y; float w; float h; }
 struc SDL_FRect
@@ -54,6 +56,13 @@ extern SDL_SetRenderDrawColor
 extern SDL_RenderClear
 extern SDL_RenderPresent
 extern SDL_RenderFillRect
+extern SDL_DestroyTexture
+extern SDL_SetTextureScaleMode
+extern SDL_SetTextureBlendMode
+extern SDL_SetTextureColorMod
+extern SDL_SetTextureAlphaMod
+extern SDL_RenderTexture
+extern IMG_LoadTexture
 
 global platform_init
 global platform_shutdown
@@ -61,16 +70,22 @@ global platform_poll_event
 global platform_begin_render
 global platform_end_render
 global platform_fill_rect
+global platform_load_texture
+global platform_destroy_texture
+global platform_draw_texture_region
 
 section .rodata
-error_format:              db "%s failed: %s", 0
-ctx_init:                  db "SDL_Init", 0
-ctx_create_window:         db "SDL_CreateWindow", 0
-ctx_create_renderer:       db "SDL_CreateRenderer", 0
-ctx_set_render_vsync:      db "SDL_SetRenderVSync", 0
-ctx_set_render_draw_color: db "SDL_SetRenderDrawColor", 0
-ctx_render_clear:          db "SDL_RenderClear", 0
-ctx_render_present:        db "SDL_RenderPresent", 0
+error_format:               db "%s failed: %s", 0
+ctx_init:                   db "SDL_Init", 0
+ctx_create_window:          db "SDL_CreateWindow", 0
+ctx_create_renderer:        db "SDL_CreateRenderer", 0
+ctx_set_render_vsync:       db "SDL_SetRenderVSync", 0
+ctx_set_render_draw_color:  db "SDL_SetRenderDrawColor", 0
+ctx_render_clear:           db "SDL_RenderClear", 0
+ctx_render_present:         db "SDL_RenderPresent", 0
+ctx_img_load_texture:       db "IMG_LoadTexture", 0
+ctx_set_texture_scale_mode: db "SDL_SetTextureScaleMode", 0
+ctx_set_texture_blend_mode: db "SDL_SetTextureBlendMode", 0
 
 section .bss
 alignb 8
@@ -287,6 +302,128 @@ platform_fill_rect:
     call SDL_RenderFillRect wrt ..plt
 
     leave
+    ret
+
+; void *platform_load_texture(const char *path)
+platform_load_texture:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    sub rsp, 8
+
+    ; SDL_Texture *IMG_LoadTexture(SDL_Renderer *renderer, const char *file)
+    mov rsi, rdi
+    mov rdi, [renderer]
+    call IMG_LoadTexture wrt ..plt
+    lea rdi, [ctx_img_load_texture]
+    test rax, rax
+    jz .fail
+    mov rbx, rax
+
+    ; bool SDL_SetTextureScaleMode(SDL_Texture *texture, SDL_ScaleMode scaleMode)
+    mov rdi, rbx
+    mov esi, SDL_SCALEMODE_NEAREST
+    call SDL_SetTextureScaleMode wrt ..plt
+    lea rdi, [ctx_set_texture_scale_mode]
+    test al, al
+    jz .fail_destroy
+
+    ; bool SDL_SetTextureBlendMode(SDL_Texture *texture, SDL_BlendMode blendMode)
+    mov rdi, rbx
+    mov esi, SDL_BLENDMODE_BLEND
+    call SDL_SetTextureBlendMode wrt ..plt
+    lea rdi, [ctx_set_texture_blend_mode]
+    test al, al
+    jz .fail_destroy
+
+    mov rax, rbx
+    jmp .exit
+
+.fail_destroy:
+    ; void log_sdl_error(const char *context)
+    call log_sdl_error
+
+    ; void SDL_DestroyTexture(SDL_Texture *texture)
+    mov rdi, rbx
+    call SDL_DestroyTexture wrt ..plt
+    xor eax, eax
+    jmp .exit
+
+.fail:
+    ; void log_sdl_error(const char *context)
+    call log_sdl_error
+    xor eax, eax
+
+.exit:
+    add rsp, 8
+    pop rbx
+    pop rbp
+    ret
+
+; void platform_destroy_texture(void *texture)
+platform_destroy_texture:
+    push rbp
+    mov rbp, rsp
+
+    test rdi, rdi
+    jz .exit
+
+    ; void SDL_DestroyTexture(SDL_Texture *texture)
+    call SDL_DestroyTexture wrt ..plt
+
+.exit:
+    pop rbp
+    ret
+
+; void platfrom_draw_texture_region(void *texture, float sx, float sy, float sw, float sh,
+;                                   float dx, float dy, float dw, float dh, u32 color)
+platform_draw_texture_region:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+    sub rsp, 2 * SDL_FRect_size
+
+    mov rbx, rdi
+    mov r12d, esi
+
+    movss [rsp + SDL_FRect.x], xmm0
+    movss [rsp + SDL_FRect.y], xmm1
+    movss [rsp + SDL_FRect.w], xmm2
+    movss [rsp + SDL_FRect.h], xmm3
+    movss [rsp + SDL_FRect_size + SDL_FRect.x], xmm4
+    movss [rsp + SDL_FRect_size + SDL_FRect.y], xmm5
+    movss [rsp + SDL_FRect_size + SDL_FRect.w], xmm6
+    movss [rsp + SDL_FRect_size + SDL_FRect.h], xmm7
+
+    mov eax, r12d
+    shr eax, 8
+    movzx ecx, al
+    shr eax, 8
+    movzx edx, al
+    shr eax, 8
+    mov esi, eax
+
+    ; bool SDL_SetTextureColorMod(SDL_Texture *texture, Uint8 r, Uint8 g, Uint8 b)
+    mov rdi, rbx
+    call SDL_SetTextureColorMod wrt ..plt
+
+    ; bool SDL_SetTextureAlphaMod(SDL_Texture *texture, Uint8 alpha)
+    mov rdi, rbx
+    movzx esi, r12b
+    call SDL_SetTextureAlphaMod wrt ..plt
+
+    ; bool SDL_RenderTexture(SDL_Renderer *renderer, SDL_Texture *texture, const SDL_FRect *srcrect, const SDL_FRect *dstrect)
+    mov rdi, [renderer]
+    mov rsi, rbx
+    lea rdx, [rsp]
+    lea rcx, [rsp + SDL_FRect_size]
+    call SDL_RenderTexture wrt ..plt
+
+    add rsp, 2 * SDL_FRect_size
+    pop r12
+    pop rbx
+    pop rbp
     ret
 
 ; bool set_draw_color(u32 color)
