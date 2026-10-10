@@ -75,7 +75,7 @@ times MAP_SIZE - (map_layout_end - map_layout) db 0
 
 section .bss
 map_tiles:    resb MAP_SIZE
-map_visibity: resb MAP_SIZE
+map_visibility: resb MAP_SIZE
 
 section .text
 
