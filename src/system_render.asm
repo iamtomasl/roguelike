@@ -10,6 +10,7 @@ extern positions
 extern renderables
 extern fill_cell
 extern draw_glyph
+extern map_is_visible
 
 global system_render
 
@@ -33,6 +34,14 @@ system_render:
     and rax, RENDER_REQUIRED
     cmp rax, RENDER_REQUIRED
     jne .next
+
+    ; bool map_is_visible(i32 x, i32 y)
+    lea rcx, [positions]
+    mov edi, [rcx + rbx*Position_size + Position.x]
+    mov esi, [rcx + rbx*Position_size + Position.y]
+    call map_is_visible
+    test al, al
+    jz .next
 
     ; void fill_cell(i32 x, i32 y, u32 color)
     lea rcx, [positions]

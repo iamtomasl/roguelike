@@ -21,6 +21,7 @@ global map_is_walkable
 global map_is_transparent
 global map_clear_visible
 global map_mark_visible
+global map_is_visible
 
 section .rodata
 align 4
@@ -145,6 +146,18 @@ map_mark_visible:
     or byte [rcx + rax], VISIBILITY_VISIBLE | VISIBILITY_EXPLORED
 
 .outside:
+    ret
+
+; bool map_is_visible(i32 x, i32 y)
+map_is_visible:
+    tile_index .outside
+    lea rcx, [map_visibility]
+    test byte [rcx + rax], VISIBILITY_VISIBLE
+    setnz al
+    ret
+
+.outside:
+    xor eax, eax
     ret
 
 ; u32 tile_flags(i32 x, i32 y)
