@@ -7,15 +7,18 @@ extern ecs_attach_component
 global positions
 global renderables
 global move_intents
+global viewsheds
 global add_position
 global add_renderable
 global add_move_intent
+global add_viewshed
 
 section .bss
 alignb 8
 positions:    resb MAX_ENTITIES * Position_size
 renderables:  resb MAX_ENTITIES * Renderable_size
 move_intents: resb MAX_ENTITIES * MoveIntent_size
+viewsheds:    resb MAX_ENTITIES * Viewshed_size
 
 section .text
 
@@ -107,6 +110,31 @@ add_move_intent:
 .exit:
     add rsp, 8
     pop r13
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; void add_viewshed(u32 id, u32 radius)
+add_viewshed:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+
+    mov ebx, edi
+    mov r12d, esi
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_VIEWSHED
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [viewsheds]
+    mov [rcx + rbx*Viewshed_size + Viewshed.radius], r12d
+
+.exit:
     pop r12
     pop rbx
     pop rbp

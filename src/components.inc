@@ -7,6 +7,7 @@ COMPONENT_POSITION    equ 1 << (ECS_FIRST_COMPONENT_BIT + 0)
 COMPONENT_RENDERABLE  equ 1 << (ECS_FIRST_COMPONENT_BIT + 1)
 COMPONENT_PLAYER      equ 1 << (ECS_FIRST_COMPONENT_BIT + 2)
 COMPONENT_MOVE_INTENT equ 1 << (ECS_FIRST_COMPONENT_BIT + 3)
+COMPONENT_VIEWSHED    equ 1 << (ECS_FIRST_COMPONENT_BIT + 4)
 
 ; struct Position { i32 x; i32 y; }
 struc Position
@@ -24,6 +25,11 @@ endstruc
 struc MoveIntent
     .dx: resd 1
     .dy: resd 1
+endstruc
+
+; struct Viewshed { u32 radius; }
+struc Viewshed
+    .radius: resd 1
 endstruc
 
 %endif

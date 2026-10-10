@@ -9,6 +9,8 @@ SYS_EXIT_GROUP equ 231
 WINDOW_WIDTH  equ 800
 WINDOW_HEIGHT equ 600
 
+PLAYER_VIEW_RADIUS equ 8
+
 extern platform_init
 extern platform_shutdown
 extern platform_load_texture
@@ -21,9 +23,11 @@ extern ecs_create_entity
 extern ecs_attach_component
 extern add_position
 extern add_renderable
+extern add_viewshed
 extern input_handle_key
 extern system_input
 extern system_movement
+extern system_fov
 extern render_map
 extern system_render
 
@@ -81,6 +85,11 @@ _start:
     mov esi, COMPONENT_PLAYER
     call ecs_attach_component
 
+    ; void add_viewshed(u32 id, u32 radius)
+    mov edi, r12d
+    mov esi, PLAYER_VIEW_RADIUS
+    call add_viewshed
+
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
     mov r12d, eax
@@ -124,6 +133,9 @@ _start:
 
     ; void system_movement(void)
     call system_movement
+
+    ; void system_fov(void)
+    call system_fov
 
     ; bool platform_begin_render(u32 clear_color)
     mov edi, BACKGROUND_COLOR
