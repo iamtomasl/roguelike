@@ -43,6 +43,8 @@ event:      resb PlatformEvent_size
 section .text
 global _start
 
+; noreturn void _start(void)
+;   rbx = exit status, r12 = spawned entity id
 _start:
     mov ebx, 1
 
@@ -122,14 +124,19 @@ _start:
     mov edx, '!'
     call add_renderable
 
+    ; void system_fov(void)
+    call system_fov
+
 .frame:
     ; bool process_events(void)
     call process_events
     test al, al
     jz .done
 
-    ; void system_input(void)
+    ; bool system_input(void)
     call system_input
+    test al, al
+    jz .render
 
     ; void system_movement(void)
     call system_movement
@@ -137,6 +144,7 @@ _start:
     ; void system_fov(void)
     call system_fov
 
+.render:
     ; bool platform_begin_render(u32 clear_color)
     mov edi, BACKGROUND_COLOR
     call platform_begin_render

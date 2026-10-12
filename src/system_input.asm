@@ -10,7 +10,8 @@ global system_input
 
 section .text
 
-; void system_input(void)
+; bool system_input(void)
+;   rbx = entity index, r12 = ecs_masks
 system_input:
     push rbp
     mov rbp, rsp
@@ -41,6 +42,8 @@ system_input:
     inc ebx
     cmp ebx, MAX_ENTITIES
     jb .loop
+
+    mov eax, 1
 
 .exit:
     add rsp, 16
