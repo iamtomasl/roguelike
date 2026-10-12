@@ -3,6 +3,7 @@ default rel
 %include "components.inc"
 
 MOVEMENT_REQUIRED equ COMPONENT_POSITION | COMPONENT_MOVE_INTENT
+BLOCKER_REQUIRED  equ COMPONENT_POSITION | COMPONENT_BLOCKS_MOVEMENT
 
 extern ecs_masks
 extern ecs_detach_component
@@ -15,6 +16,7 @@ global system_movement
 section .text
 
 ; void system_movement(void)
+;   rbx = entity index, r12 = ecs_masks, r13 = target x, r14 = target y
 system_movement:
     push rbp
     mov rbp, rsp
@@ -46,6 +48,14 @@ system_movement:
     test al, al
     jz .detach
 
+    ; bool blocking_entity_at(u32 exclude, i32 x, i32 y)
+    mov edi, ebx
+    mov esi, r13d
+    mov edx, r14d
+    call blocking_entity_at
+    test al, al
+    jnz .detach
+
     lea rcx, [positions]
     mov [rcx + rbx*Position_size + Position.x], r13d
     mov [rcx + rbx*Position_size + Position.y], r14d
@@ -66,5 +76,37 @@ system_movement:
     pop r12
     pop rbx
     pop rbp
+    ret
+
+; bool blocking_entity_at(u32 exclude, i32 x, i32 y)
+blocking_entity_at:
+    lea r8, [ecs_masks]
+    lea r9, [positions]
+    xor ecx, ecx
+
+.loop:
+    cmp ecx, edi
+    je .next
+
+    mov rax, [r8 + rcx*8]
+    and rax, BLOCKER_REQUIRED
+    cmp rax, BLOCKER_REQUIRED
+    jne .next
+
+    cmp esi, [r9 + rcx*Position_size + Position.x]
+    jne .next
+    cmp edx, [r9 + rcx*Position_size + Position.y]
+    je .found
+
+.next:
+    inc ecx
+    cmp ecx, MAX_ENTITIES
+    jb .loop
+
+    xor eax, eax
+    ret
+
+.found:
+    mov eax, 1
     ret
     

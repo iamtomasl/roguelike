@@ -92,6 +92,11 @@ _start:
     mov esi, PLAYER_VIEW_RADIUS
     call add_viewshed
 
+    ; bool esc_attach_component(u32 id, u64 component)
+    mov edi, r12d
+    mov esi, COMPONENT_BLOCKS_MOVEMENT
+    call ecs_attach_component
+
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
     mov r12d, eax
@@ -107,6 +112,11 @@ _start:
     mov esi, 0x40c040ff
     mov edx, 'g'
     call add_renderable
+
+    ; bool esc_attach_component(u32 id, u64 component)
+    mov edi, r12d
+    mov esi, COMPONENT_BLOCKS_MOVEMENT
+    call ecs_attach_component
 
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
