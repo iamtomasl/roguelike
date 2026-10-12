@@ -28,6 +28,7 @@ extern input_handle_key
 extern system_input
 extern system_movement
 extern system_fov
+extern system_ai
 extern render_map
 extern system_render
 
@@ -115,7 +116,7 @@ _start:
 
     ; bool esc_attach_component(u32 id, u64 component)
     mov edi, r12d
-    mov esi, COMPONENT_BLOCKS_MOVEMENT
+    mov esi, COMPONENT_BLOCKS_MOVEMENT | COMPONENT_AI
     call ecs_attach_component
 
     ; u32 ecs_create_entity(void)
@@ -153,6 +154,12 @@ _start:
 
     ; void system_fov(void)
     call system_fov
+
+    ; void system_ai(void)
+    call system_ai
+    
+    ; void system_movement(void)
+    call system_movement
 
 .render:
     ; bool platform_begin_render(u32 clear_color)
