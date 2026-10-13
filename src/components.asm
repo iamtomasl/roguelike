@@ -8,10 +8,16 @@ global positions
 global renderables
 global move_intents
 global viewsheds
+global healths
+global combatants
+global names
 global add_position
 global add_renderable
 global add_move_intent
 global add_viewshed
+global add_health
+global add_combatant
+global add_name
 
 section .bss
 alignb 8
@@ -19,6 +25,9 @@ positions:    resb MAX_ENTITIES * Position_size
 renderables:  resb MAX_ENTITIES * Renderable_size
 move_intents: resb MAX_ENTITIES * MoveIntent_size
 viewsheds:    resb MAX_ENTITIES * Viewshed_size
+healths:      resb MAX_ENTITIES * Health_size
+combatants:   resb MAX_ENTITIES * Combatant_size
+names:        resb MAX_ENTITIES * Name_size
 
 section .text
 
@@ -133,6 +142,91 @@ add_viewshed:
 
     lea rcx, [viewsheds]
     mov [rcx + rbx*Viewshed_size + Viewshed.radius], r12d
+
+.exit:
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; void add_health(u32 id, i32 max_hp)
+;   rbx = id, r12 = max_hp
+add_health:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+
+    mov ebx, edi
+    mov r12d, esi
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_HEALTH
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [healths]
+    mov [rcx + rbx*Health_size + Health.hp], r12d
+    mov [rcx + rbx*Health_size + Health.max_hp], r12d
+
+.exit:
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; void add_combatant(u32 id, i32 power, i32 defense)
+;   rbx = id, r12 = power, r13 = defense
+add_combatant:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+    push r13
+    sub rsp, 8
+
+    mov ebx, edi
+    mov r12d, esi
+    mov r13d, edx
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_COMBATANT
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [combatants]
+    mov [rcx + rbx*Combatant_size + Combatant.power], r12d
+    mov [rcx + rbx*Combatant_size + Combatant.defense], r13d
+
+.exit:
+    add rsp, 8
+    pop r13
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; void add_name(u32 id, const char *name)
+;   rbx = id, r12 = name
+add_name:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+
+    mov ebx, edi
+    mov r12, rsi
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_NAME
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [names]
+    mov [rcx + rbx*Name_size + Name.name], r12
 
 .exit:
     pop r12

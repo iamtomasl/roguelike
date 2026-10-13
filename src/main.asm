@@ -10,6 +10,12 @@ WINDOW_WIDTH  equ 800
 WINDOW_HEIGHT equ 600
 
 PLAYER_VIEW_RADIUS equ 8
+PLAYER_MAX_HP      equ 30
+PLAYER_POWER       equ 5
+PLAYER_DEFENSE     equ 2
+GOBLIN_MAX_HP      equ 10
+GOBLIN_POWER       equ 3
+GOBLIN_DEFENSE     equ 0
 
 extern platform_init
 extern platform_shutdown
@@ -24,6 +30,9 @@ extern ecs_attach_component
 extern add_position
 extern add_renderable
 extern add_viewshed
+extern add_health
+extern add_combatant
+extern add_name
 extern input_handle_key
 extern system_input
 extern system_movement
@@ -38,6 +47,8 @@ section .rodata
 window_title:    db "roguelike", 0
 tile_sheet_path: db "assets/cp437_20x20.png", 0
 welcome_message: db "Welcome to the dungeon.", 0
+player_name:     db "Player", 0
+goblin_name:     db "Goblin", 0
 
 section .bss
 alignb 8
@@ -105,6 +116,22 @@ _start:
     mov esi, COMPONENT_BLOCKS_MOVEMENT
     call ecs_attach_component
 
+    ; void add_health(u32 id, i32 max_hp)
+    mov edi, r12d
+    mov esi, PLAYER_MAX_HP
+    call add_health
+
+    ; void add_combatant(u32 id, i32 power, i32 defense)
+    mov edi, r12d
+    mov esi, PLAYER_POWER
+    mov edx, PLAYER_DEFENSE
+    call add_combatant
+
+    ; void add_name(u32 id, const char *name)
+    mov edi, r12d
+    lea rsi, [player_name]
+    call add_name
+
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
     mov r12d, eax
@@ -125,6 +152,22 @@ _start:
     mov edi, r12d
     mov esi, COMPONENT_BLOCKS_MOVEMENT | COMPONENT_AI
     call ecs_attach_component
+
+    ; void add_health(u32 id, i32 max_hp)
+    mov edi, r12d
+    mov esi, GOBLIN_MAX_HP
+    call add_health
+
+    ; void add_combatant(u32 id, i32 power, i32 defense)
+    mov edi, r12d
+    mov esi, GOBLIN_POWER
+    mov edx, GOBLIN_DEFENSE
+    call add_combatant
+
+    ; void add_name(u32 id, const char *name)
+    mov edi, r12d
+    lea rsi, [goblin_name]
+    call add_name
 
     ; u32 ecs_create_entity(void)
     call ecs_create_entity

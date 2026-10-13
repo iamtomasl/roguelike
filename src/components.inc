@@ -10,6 +10,9 @@ COMPONENT_MOVE_INTENT     equ 1 << (ECS_FIRST_COMPONENT_BIT + 3)
 COMPONENT_VIEWSHED        equ 1 << (ECS_FIRST_COMPONENT_BIT + 4)
 COMPONENT_BLOCKS_MOVEMENT equ 1 << (ECS_FIRST_COMPONENT_BIT + 5)
 COMPONENT_AI              equ 1 << (ECS_FIRST_COMPONENT_BIT + 6)
+COMPONENT_HEALTH          equ 1 << (ECS_FIRST_COMPONENT_BIT + 7)
+COMPONENT_COMBATANT       equ 1 << (ECS_FIRST_COMPONENT_BIT + 8)
+COMPONENT_NAME            equ 1 << (ECS_FIRST_COMPONENT_BIT + 9)
 
 ; struct Position { i32 x; i32 y; }
 struc Position
@@ -32,6 +35,23 @@ endstruc
 ; struct Viewshed { u32 radius; }
 struc Viewshed
     .radius: resd 1
+endstruc
+
+; struct Health { i32 hp; i32 max_hp; }
+struc Health
+    .hp:     resd 1
+    .max_hp: resd 1
+endstruc
+
+; struct Combatant { i32 power; i32 defense; }
+struc Combatant
+    .power:   resd 1
+    .defense: resd 1
+endstruc
+
+; struct Name { const char *name; }
+struc Name
+    .name: resq 1
 endstruc
 
 %endif
