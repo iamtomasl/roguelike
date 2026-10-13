@@ -63,6 +63,7 @@ extern SDL_SetTextureColorMod
 extern SDL_SetTextureAlphaMod
 extern SDL_RenderTexture
 extern IMG_LoadTexture
+extern SDL_snprintf
 
 global platform_init
 global platform_shutdown
@@ -73,6 +74,7 @@ global platform_fill_rect
 global platform_load_texture
 global platform_destroy_texture
 global platform_draw_texture_region
+global platform_format
 
 section .rodata
 error_format:               db "%s failed: %s", 0
@@ -425,6 +427,14 @@ platform_draw_texture_region:
     pop rbx
     pop rbp
     ret
+
+; u32 platform_format(char *buf, u32 size, const char *fmt, u64 a, u64 b, u64 c)
+platform_format:
+    mov esi, esi
+    xor eax, eax
+
+    ; int SDL_snprintf(char *text, size_t maxlen, const char *fmt, ...)
+    jmp SDL_snprintf wrt ..plt
 
 ; bool set_draw_color(u32 color)
 set_draw_color:

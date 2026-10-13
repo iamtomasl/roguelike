@@ -10,13 +10,14 @@ extern ecs_detach_component
 extern positions
 extern move_intents
 extern map_is_walkable
+extern add_attack_intent
 
 global system_movement
 
 section .text
 
 ; void system_movement(void)
-;   rbx = entity index, r12 = ecs_masks, r13 = target x, r14 = target y
+;   rbx = entity index, r12 = ecs_masks, r13 = target x / blocking entity, r14 = target y
 system_movement:
     push rbp
     mov rbp, rsp
@@ -48,14 +49,30 @@ system_movement:
     test al, al
     jz .detach
 
-    ; bool blocking_entity_at(u32 exclude, i32 x, i32 y)
+    ; u32 blocking_entity_at(u32 exclude, i32 x, i32 y)
     mov edi, ebx
     mov esi, r13d
     mov edx, r14d
     call blocking_entity_at
-    test al, al
-    jnz .detach
+    cmp eax, INVALID_ENTITY
+    je .move
 
+    mov r13d, eax
+    test qword [r12 + r13*8], COMPONENT_HEALTH
+    jz .detach
+    test qword [r12 + rbx*8], COMPONENT_PLAYER
+    jnz .attack
+    test qword [r12 + r13*8], COMPONENT_PLAYER
+    jz .detach
+
+.attack:
+    ; void add_attack_intent(u32 id, u32 target)
+    mov edi, ebx
+    mov esi, r13d
+    call add_attack_intent
+    jmp .detach
+
+.move:
     lea rcx, [positions]
     mov [rcx + rbx*Position_size + Position.x], r13d
     mov [rcx + rbx*Position_size + Position.y], r14d
@@ -78,7 +95,7 @@ system_movement:
     pop rbp
     ret
 
-; bool blocking_entity_at(u32 exclude, i32 x, i32 y)
+; u32 blocking_entity_at(u32 exclude, i32 x, i32 y)
 blocking_entity_at:
     lea r8, [ecs_masks]
     lea r9, [positions]
@@ -103,10 +120,10 @@ blocking_entity_at:
     cmp ecx, MAX_ENTITIES
     jb .loop
 
-    xor eax, eax
+    mov eax, INVALID_ENTITY
     ret
 
 .found:
-    mov eax, 1
+    mov eax, ecx
     ret
     

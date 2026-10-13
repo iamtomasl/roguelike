@@ -13,6 +13,8 @@ COMPONENT_AI              equ 1 << (ECS_FIRST_COMPONENT_BIT + 6)
 COMPONENT_HEALTH          equ 1 << (ECS_FIRST_COMPONENT_BIT + 7)
 COMPONENT_COMBATANT       equ 1 << (ECS_FIRST_COMPONENT_BIT + 8)
 COMPONENT_NAME            equ 1 << (ECS_FIRST_COMPONENT_BIT + 9)
+COMPONENT_ATTACK_INTENT   equ 1 << (ECS_FIRST_COMPONENT_BIT + 10)
+COMPONENT_SUFFER_DAMAGE   equ 1 << (ECS_FIRST_COMPONENT_BIT + 11)
 
 ; struct Position { i32 x; i32 y; }
 struc Position
@@ -52,6 +54,16 @@ endstruc
 ; struct Name { const char *name; }
 struc Name
     .name: resq 1
+endstruc
+
+; struct AttackIntent { u32 target; }
+struc AttackIntent
+    .target: resd 1
+endstruc
+
+; struct SufferDamage { i32 amount; }
+struc SufferDamage
+    .amount: resd 1
 endstruc
 
 %endif

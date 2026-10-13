@@ -38,6 +38,8 @@ extern system_input
 extern system_movement
 extern system_fov
 extern system_ai
+extern system_combat
+extern system_damage
 extern log_add
 extern render_map
 extern render_log
@@ -199,8 +201,8 @@ _start:
     test al, al
     jz .render
 
-    ; void system_movement(void)
-    call system_movement
+    ; void resolve_actions(void)
+    call resolve_actions
 
     ; void system_fov(void)
     call system_fov
@@ -208,8 +210,8 @@ _start:
     ; void system_ai(void)
     call system_ai
     
-    ; void system_movement(void)
-    call system_movement
+    ; void resolve_actions(void)
+    call resolve_actions
 
 .render:
     ; bool platform_begin_render(u32 clear_color)
@@ -287,6 +289,23 @@ process_events:
 
 .stop_running:
     xor eax, eax
+    pop rbp
+    ret
+
+; void resolve_actions(void)
+resolve_actions:
+    push rbp
+    mov rbp, rsp
+
+    ; void system_movement(void)
+    call system_movement
+
+    ; void system_combat(void)
+    call system_combat
+
+    ; void system_damage(void)
+    call system_damage
+
     pop rbp
     ret
 

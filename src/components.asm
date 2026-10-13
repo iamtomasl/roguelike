@@ -2,6 +2,7 @@ default rel
 
 %include "components.inc"
 
+extern ecs_masks
 extern ecs_attach_component
 
 global positions
@@ -11,6 +12,8 @@ global viewsheds
 global healths
 global combatants
 global names
+global attack_intents
+global suffer_damages
 global add_position
 global add_renderable
 global add_move_intent
@@ -18,16 +21,24 @@ global add_viewshed
 global add_health
 global add_combatant
 global add_name
+global add_attack_intent
+global add_suffer_damage
+global entity_name
+
+section .rodata
+unknown_name: db "Something", 0
 
 section .bss
 alignb 8
-positions:    resb MAX_ENTITIES * Position_size
-renderables:  resb MAX_ENTITIES * Renderable_size
-move_intents: resb MAX_ENTITIES * MoveIntent_size
-viewsheds:    resb MAX_ENTITIES * Viewshed_size
-healths:      resb MAX_ENTITIES * Health_size
-combatants:   resb MAX_ENTITIES * Combatant_size
-names:        resb MAX_ENTITIES * Name_size
+positions:     resb MAX_ENTITIES * Position_size
+renderables:   resb MAX_ENTITIES * Renderable_size
+move_intents:  resb MAX_ENTITIES * MoveIntent_size
+viewsheds:     resb MAX_ENTITIES * Viewshed_size
+healths:       resb MAX_ENTITIES * Health_size
+combatants:    resb MAX_ENTITIES * Combatant_size
+names:         resb MAX_ENTITIES * Name_size
+attack_intents resb MAX_ENTITIES * AttackIntent_size
+suffer_damages resb MAX_ENTITIES * SufferDamage_size
 
 section .text
 
@@ -232,4 +243,85 @@ add_name:
     pop r12
     pop rbx
     pop rbp
+    ret
+
+; void add_attack_intent(u32 id, u32 target)
+;   rbx = id, r12 = target
+add_attack_intent:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+
+    mov ebx, edi
+    mov r12d, esi
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_ATTACK_INTENT
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [attack_intents]
+    mov [rcx + rbx*AttackIntent_size + AttackIntent.target], r12d
+
+.exit:
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; void add_suffer_damage(u32 id, i32 amount)
+;   rbx = id, r12 = amount
+add_suffer_damage:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+
+    mov ebx, edi
+    mov r12d, esi
+    cmp ebx, MAX_ENTITIES
+    jae .exit
+
+    lea rcx, [ecs_masks]
+    test qword [rcx + rbx*8], COMPONENT_SUFFER_DAMAGE
+    jnz .accumulate
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_SUFFER_DAMAGE
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [suffer_damages]
+    mov [rcx + rbx*SufferDamage_size + SufferDamage.amount], r12d
+    jmp .exit
+
+.accumulate:
+    lea rcx, [suffer_damages]
+    add [rcx + rbx*SufferDamage_size + SufferDamage.amount], r12d
+
+.exit:
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; const char *entity_name(u32 id)
+entity_name:
+    mov eax, edi
+    cmp eax, MAX_ENTITIES
+    jae .unknown
+
+    lea rcx, [ecs_masks]
+    test qword [rcx + rax*8], COMPONENT_NAME
+    jz .unknown
+
+    lea rcx, [names]
+    mov rax, [rcx + rax*Name_size + Name.name]
+    ret
+
+.unknown:
+    lea rax, [unknown_name]
     ret
