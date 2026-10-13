@@ -7,6 +7,7 @@ extern platform_draw_texture_region
 
 global draw_glyph
 global fill_cell
+global draw_text
 
 section .text
 
@@ -52,3 +53,49 @@ fill_cell:
 
     ; void platform_fill_rect(float x, float y, float w, float h, u32 color)
     jmp platform_fill_rect
+
+; void draw_text(void *sheet, i32 x, i32 y, const char *text, u32 color)
+;   rbx = text, r12 = sheet, r13 = x, r14 = y, r15 = color
+draw_text:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 8
+
+    mov r12, rdi
+    mov r13d, esi
+    mov r14d, edx
+    mov rbx, rcx
+    mov r15d, r8d
+
+.character:
+    movzx ecx, byte [rbx]
+    test ecx, ecx
+    jz .exit
+    cmp r13d, SCREEN_COLUMNS
+    jge .exit
+
+    ; void draw_glyph(void *sheet, i32 x, i32 y, u32 glyph, u32 color)
+    mov rdi, r12
+    mov esi, r13d
+    mov edx, r14d
+    mov r8d, r15d
+    call draw_glyph
+
+    inc rbx
+    inc r13d
+    jmp .character
+
+.exit:
+    add rsp, 8
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    pop rbp
+    ret

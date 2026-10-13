@@ -29,12 +29,15 @@ extern system_input
 extern system_movement
 extern system_fov
 extern system_ai
+extern log_add
 extern render_map
+extern render_log
 extern system_render
 
 section .rodata
 window_title:    db "roguelike", 0
 tile_sheet_path: db "assets/cp437_20x20.png", 0
+welcome_message: db "Welcome to the dungeon.", 0
 
 section .bss
 alignb 8
@@ -66,6 +69,10 @@ _start:
 
     ; void map_init(void)
     call map_init
+
+    ; void log_add(const char *text)
+    lea rdi, [welcome_message]
+    call log_add
 
     ; u32 ecs_create_entity(void)
     call ecs_create_entity
@@ -175,6 +182,10 @@ _start:
     ; void system_render(void *sheet)
     mov rdi, [tile_sheet]
     call system_render
+
+    ; void render_log(void *sheet)
+    mov rdi, [tile_sheet]
+    call render_log
 
     ; bool platform_end_render(void)
     call platform_end_render
