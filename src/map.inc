@@ -2,7 +2,7 @@
 %define MAP_INC
 
 MAP_WIDTH  equ 40
-MAP_HEIGHT equ 30
+MAP_HEIGHT equ 25
 
 TILE_FLOOR equ 0
 TILE_WALL  equ 1
