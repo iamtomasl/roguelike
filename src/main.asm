@@ -9,6 +9,8 @@ SYS_EXIT_GROUP equ 231
 WINDOW_WIDTH  equ 800
 WINDOW_HEIGHT equ 600
 
+MESSAGE_SIZE equ 64
+
 PLAYER_VIEW_RADIUS equ 8
 PLAYER_MAX_HP      equ 30
 PLAYER_POWER       equ 5
@@ -21,6 +23,8 @@ extern platform_init
 extern platform_shutdown
 extern platform_load_texture
 extern platform_destroy_texture
+extern platform_time_seed
+extern platform_format
 extern platform_poll_event
 extern platform_begin_render
 extern platform_end_render
@@ -42,6 +46,7 @@ extern system_combat
 extern system_damage
 extern system_cleanup
 extern log_add
+extern random_seed
 extern render_map
 extern render_log
 extern system_render
@@ -50,19 +55,21 @@ section .rodata
 window_title:    db "roguelike", 0
 tile_sheet_path: db "assets/cp437_20x20.png", 0
 welcome_message: db "Welcome to the dungeon.", 0
+seed_format:     db "Seed: %llu", 0
 player_name:     db "Player", 0
 goblin_name:     db "Goblin", 0
 
 section .bss
 alignb 8
 tile_sheet: resq 1
+message:    resb MESSAGE_SIZE
 event:      resb PlatformEvent_size
 
 section .text
 global _start
 
 ; noreturn void _start(void)
-;   rbx = exit status, r12 = spawned entity id
+;   rbx = exit status, r12 = seed, then spawned entity id
 _start:
     mov ebx, 1
 
@@ -86,6 +93,25 @@ _start:
 
     ; void log_add(const char *text)
     lea rdi, [welcome_message]
+    call log_add
+
+    ; u64 platform_time_seed(void)
+    call platform_time_seed
+    mov r12, rax
+
+    ; void random_seed(u64 seed)
+    mov rdi, r12
+    call random_seed
+
+    ; u32 platform_format(char *buf, u32 size, const char *fmt, u64 a, u64 b, u64 c)
+    lea rdi, [message]
+    mov esi, MESSAGE_SIZE
+    lea rdx, [seed_format]
+    mov rcx, r12
+    call platform_format
+
+    ; void log_add(const char *text)
+    lea rdi, [message]
     call log_add
 
     ; u32 ecs_create_entity(void)

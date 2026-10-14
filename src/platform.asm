@@ -64,6 +64,8 @@ extern SDL_SetTextureAlphaMod
 extern SDL_RenderTexture
 extern IMG_LoadTexture
 extern SDL_snprintf
+extern SDL_rand_r
+extern SDL_GetPerformanceCounter
 
 global platform_init
 global platform_shutdown
@@ -75,6 +77,8 @@ global platform_load_texture
 global platform_destroy_texture
 global platform_draw_texture_region
 global platform_format
+global platform_random
+global platform_time_seed
 
 section .rodata
 error_format:               db "%s failed: %s", 0
@@ -435,6 +439,16 @@ platform_format:
 
     ; int SDL_snprintf(char *text, size_t maxlen, const char *fmt, ...)
     jmp SDL_snprintf wrt ..plt
+
+; i32 platform_random(u64 *state, i32 n)
+platform_random:
+    ; Sint32 SDL_rand_r(Uint64 *state, i32 n)
+    jmp SDL_rand_r wrt ..plt
+
+; u64 platform_time_seed(void)
+platform_time_seed:
+    ; Uint64 SDL_GetPerformanceCounter(void)
+    jmp SDL_GetPerformanceCounter wrt ..plt
 
 ; bool set_draw_color(u32 color)
 set_draw_color:
