@@ -1,17 +1,21 @@
 default rel
 
 %include "map.inc"
+%include "game.inc"
 
 extern map_tiles
 extern map_visibility
 extern tile_types
 extern draw_glyph
+extern camera_x
+extern camera_y
 
 global render_map
 
 section .text
 
 ; void render_map(void *sheet)
+;   rbx = tile pointer, r12 = screen row, r13 = screen column, r14 = sheet, r15 = visibility pointer
 render_map:
     push rbp
     mov rbp, rsp
@@ -23,11 +27,17 @@ render_map:
     sub rsp, 8
 
     mov r14, rdi
-    lea rbx, [map_tiles]
-    lea r15, [map_visibility]
     xor r12d, r12d
 
 .row:
+    mov eax, [camera_y]
+    add eax, r12d
+    imul eax, eax, MAP_WIDTH
+    add eax, [camera_x]
+    lea rbx, [map_tiles]
+    add rbx, rax
+    lea r15, [map_visibility]
+    add r15, rax
     xor r13d, r13d
 
 .column:
@@ -61,11 +71,11 @@ render_map:
     inc rbx
     inc r15
     inc r13d
-    cmp r13d, MAP_WIDTH
+    cmp r13d, VIEW_COLUMNS
     jb .column
 
     inc r12d
-    cmp r12d, MAP_HEIGHT
+    cmp r12d, VIEW_ROWS
     jb .row
 
     add rsp, 8

@@ -33,6 +33,7 @@ extern system_damage
 extern system_cleanup
 extern log_add
 extern random_seed
+extern camera_update
 extern render_map
 extern render_log
 extern system_render
@@ -140,6 +141,9 @@ _start:
     call resolve_actions
 
 .render:
+    ; void camera_update(void)
+    call camera_update
+    
     ; bool platform_begin_render(u32 clear_color)
     mov edi, BACKGROUND_COLOR
     call platform_begin_render
