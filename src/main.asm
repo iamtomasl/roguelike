@@ -1,7 +1,6 @@
 default rel
 
 %include "platform.inc"
-%include "components.inc"
 %include "game.inc"
 
 SYS_EXIT_GROUP equ 231
@@ -10,14 +9,6 @@ WINDOW_WIDTH  equ 800
 WINDOW_HEIGHT equ 600
 
 MESSAGE_SIZE equ 64
-
-PLAYER_VIEW_RADIUS equ 8
-PLAYER_MAX_HP      equ 30
-PLAYER_POWER       equ 5
-PLAYER_DEFENSE     equ 2
-GOBLIN_MAX_HP      equ 10
-GOBLIN_POWER       equ 3
-GOBLIN_DEFENSE     equ 0
 
 extern platform_init
 extern platform_shutdown
@@ -29,14 +20,9 @@ extern platform_poll_event
 extern platform_begin_render
 extern platform_end_render
 extern map_init
-extern ecs_create_entity
-extern ecs_attach_component
-extern add_position
-extern add_renderable
-extern add_viewshed
-extern add_health
-extern add_combatant
-extern add_name
+extern spawn_player
+extern spawn_goblin
+extern spawn_potion
 extern input_handle_key
 extern system_input
 extern system_movement
@@ -56,8 +42,6 @@ window_title:    db "roguelike", 0
 tile_sheet_path: db "assets/cp437_20x20.png", 0
 welcome_message: db "Welcome to the dungeon.", 0
 seed_format:     db "Seed: %llu", 0
-player_name:     db "Player", 0
-goblin_name:     db "Goblin", 0
 
 section .bss
 alignb 8
@@ -69,7 +53,7 @@ section .text
 global _start
 
 ; noreturn void _start(void)
-;   rbx = exit status, r12 = seed, then spawned entity id
+;   rbx = exit status, r12 = seed
 _start:
     mov ebx, 1
 
@@ -114,105 +98,20 @@ _start:
     lea rdi, [message]
     call log_add
 
-    ; u32 ecs_create_entity(void)
-    call ecs_create_entity
-    mov r12d, eax
+    ; u32 spawn_player(i32 x, i32 y)
+    mov edi, 5
+    mov esi, 3
+    call spawn_player
 
-    ; void ecs_add_position(u32 id, i32 x, i32 y)
-    mov edi, r12d
-    mov esi, 5
-    mov edx, 3
-    call add_position
+    ; u32 spawn_player(i32 x, i32 y)
+    mov edi, 9
+    mov esi, 4
+    call spawn_goblin
 
-    ; void ecs_add_renderable(u32 id, u32 color, u32 glyph)
-    mov edi, r12d
-    mov esi, 0xf0d040ff
-    mov edx, '@'
-    call add_renderable
-
-    ; bool ecs_attach_component(u32 id, u64 component)
-    mov edi, r12d
-    mov esi, COMPONENT_PLAYER
-    call ecs_attach_component
-
-    ; void add_viewshed(u32 id, u32 radius)
-    mov edi, r12d
-    mov esi, PLAYER_VIEW_RADIUS
-    call add_viewshed
-
-    ; bool esc_attach_component(u32 id, u64 component)
-    mov edi, r12d
-    mov esi, COMPONENT_BLOCKS_MOVEMENT
-    call ecs_attach_component
-
-    ; void add_health(u32 id, i32 max_hp)
-    mov edi, r12d
-    mov esi, PLAYER_MAX_HP
-    call add_health
-
-    ; void add_combatant(u32 id, i32 power, i32 defense)
-    mov edi, r12d
-    mov esi, PLAYER_POWER
-    mov edx, PLAYER_DEFENSE
-    call add_combatant
-
-    ; void add_name(u32 id, const char *name)
-    mov edi, r12d
-    lea rsi, [player_name]
-    call add_name
-
-    ; u32 ecs_create_entity(void)
-    call ecs_create_entity
-    mov r12d, eax
-
-    ; void ecs_add_position(u32 id, i32 x, i32 y)
-    mov edi, r12d
-    mov esi, 9
-    mov edx, 4
-    call add_position
-
-    ; void ecs_add_renderable(u32 id, u32 color, u32 glyph)
-    mov edi, r12d
-    mov esi, 0x40c040ff
-    mov edx, 'g'
-    call add_renderable
-
-    ; bool esc_attach_component(u32 id, u64 component)
-    mov edi, r12d
-    mov esi, COMPONENT_BLOCKS_MOVEMENT | COMPONENT_AI
-    call ecs_attach_component
-
-    ; void add_health(u32 id, i32 max_hp)
-    mov edi, r12d
-    mov esi, GOBLIN_MAX_HP
-    call add_health
-
-    ; void add_combatant(u32 id, i32 power, i32 defense)
-    mov edi, r12d
-    mov esi, GOBLIN_POWER
-    mov edx, GOBLIN_DEFENSE
-    call add_combatant
-
-    ; void add_name(u32 id, const char *name)
-    mov edi, r12d
-    lea rsi, [goblin_name]
-    call add_name
-
-    ; u32 ecs_create_entity(void)
-    call ecs_create_entity
-    mov r12d, eax
-
-    ; void ecs_add_position(u32 id, i32 x, i32 y)
-    mov edi, r12d
-    mov esi, 2
-    mov edx, 7
-    call add_position
-
-    ; void ecs_add_renderable(u32 id, u32 color, u32 glyph)
-    mov edi, r12d
-    mov esi, 0xd04040ff
-    mov edx, '!'
-    call add_renderable
+    ; u32 spawn_player(i32 x, i32 y)
+    mov edi, 2
+    mov esi, 7
+    call spawn_potion
 
     ; void system_fov(void)
     call system_fov
