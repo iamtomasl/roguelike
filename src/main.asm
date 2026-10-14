@@ -40,6 +40,7 @@ extern system_fov
 extern system_ai
 extern system_combat
 extern system_damage
+extern system_cleanup
 extern log_add
 extern render_map
 extern render_log
@@ -305,6 +306,9 @@ resolve_actions:
 
     ; void system_damage(void)
     call system_damage
+
+    ; void system_cleanup(void)
+    call system_cleanup
 
     pop rbp
     ret
