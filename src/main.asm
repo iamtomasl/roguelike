@@ -19,10 +19,9 @@ extern platform_format
 extern platform_poll_event
 extern platform_begin_render
 extern platform_end_render
-extern map_init
+extern map_generate
+extern map_room_center
 extern spawn_player
-extern spawn_goblin
-extern spawn_potion
 extern input_handle_key
 extern system_input
 extern system_movement
@@ -73,9 +72,6 @@ _start:
     jz .error
     mov [tile_sheet], rax
 
-    ; void map_init(void)
-    call map_init
-
     ; void log_add(const char *text)
     lea rdi, [welcome_message]
     call log_add
@@ -99,20 +95,18 @@ _start:
     lea rdi, [message]
     call log_add
 
+    ; void map_generate(void)
+    call map_generate
+
+    ; Point map_room_center(u32 index)
+    xor edi, edi
+    call map_room_center
+
     ; u32 spawn_player(i32 x, i32 y)
-    mov edi, 5
-    mov esi, 3
+    mov edi, eax
+    shr rax, 32
+    mov esi, eax
     call spawn_player
-
-    ; u32 spawn_player(i32 x, i32 y)
-    mov edi, 9
-    mov esi, 4
-    call spawn_goblin
-
-    ; u32 spawn_player(i32 x, i32 y)
-    mov edi, 2
-    mov esi, 7
-    call spawn_potion
 
     ; void system_fov(void)
     call system_fov
