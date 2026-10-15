@@ -22,6 +22,7 @@ extern platform_end_render
 extern map_generate
 extern map_room_center
 extern spawn_player
+extern populate_rooms
 extern input_handle_key
 extern system_input
 extern system_movement
@@ -107,6 +108,9 @@ _start:
     shr rax, 32
     mov esi, eax
     call spawn_player
+
+    ; void populate_rooms(void)
+    call populate_rooms
 
     ; void system_fov(void)
     call system_fov
