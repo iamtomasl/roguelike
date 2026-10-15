@@ -195,6 +195,7 @@ platform_shutdown:
     ret
 
 ; bool platform_poll_event(PlatformEvent *event)
+;   rbx = event
 platform_poll_event:
     push rbp
     mov rbp, rsp
@@ -220,12 +221,15 @@ platform_poll_event:
 .quit:
     mov dword [rbx + PlatformEvent.type], PLATFORM_EVENT_QUIT
     mov dword [rbx + PlatformEvent.scancode], 0
+    mov dword [rbx + PlatformEvent.key], 0
     jmp .translated
 
 .keydown:
     mov dword [rbx + PlatformEvent.type], PLATFORM_EVENT_KEY_DOWN
     mov eax, [sdl_event + SDL_KeyboardEvent.scancode]
     mov [rbx + PlatformEvent.scancode], eax
+    mov eax, [sdl_event + SDL_KeyboardEvent.key]
+    mov [rbx + PlatformEvent.key], eax
     
 .translated:
     mov eax, 1

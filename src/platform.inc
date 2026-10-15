@@ -20,10 +20,11 @@ KEY_LEFT   equ 80
 KEY_DOWN   equ 81
 KEY_UP     equ 82
 
-; struct PlatformEvent { u32 type; u32 scancode; }
+; struct PlatformEvent { u32 type; u32 scancode; u32 key; }
 struc PlatformEvent
     .type:     resd 1
     .scancode: resd 1
+    .key:      resd 1
 endstruc
 
 %endif
