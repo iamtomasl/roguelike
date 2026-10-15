@@ -4,6 +4,7 @@ default rel
 %include "game.inc"
 
 RENDER_REQUIRED equ COMPONENT_POSITION | COMPONENT_RENDERABLE
+LAYER_MASK      equ RENDER_REQUIRED | COMPONENT_BLOCKS_MOVEMENT
 
 extern ecs_masks
 extern positions
@@ -19,8 +20,33 @@ global system_render
 section .text
 
 ; void system_render(void *sheet)
-;   rbx = entity index, r12 = ecs_masks, r13 = sheet, r14 = screen x, r15 = screen y
+;  rbx = sheet
 system_render:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    sub rsp, 8
+
+    mov rbx, rdi
+
+    ; void render_entities(void *sheet, u64 layer)
+    mov rdi, rbx
+    xor esi, esi
+    call render_entities
+
+    ; void render_entities(void *sheet, u64 layer)
+    mov rdi, rbx
+    mov esi, COMPONENT_BLOCKS_MOVEMENT
+    call render_entities
+
+    add rsp, 8
+    pop rbx
+    pop rbp
+    ret
+
+; void render_entities(void *sheet, u64 layer)
+;   rbx = entity index, r12 = ecs_masks, r13 = sheet, r14 = screen x, r15 = screen y
+render_entities:
     push rbp
     mov rbp, rsp
     push rbx
@@ -31,13 +57,15 @@ system_render:
     sub rsp, 8
 
     mov r13, rdi
+    or rsi, RENDER_REQUIRED
+    mov [rsp], rsi
     xor ebx, ebx
     lea r12, [ecs_masks]
 
 .loop:
     mov rax, [r12 + rbx*8]
-    and rax, RENDER_REQUIRED
-    cmp rax, RENDER_REQUIRED
+    and rax, LAYER_MASK
+    cmp rax, [rsp]
     jne .next
 
     ; bool map_is_visible(i32 x, i32 y)
