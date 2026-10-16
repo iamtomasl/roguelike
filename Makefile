@@ -4,7 +4,7 @@ TARGET    := $(BUILD_DIR)/roguelike
 
 ASM       := nasm
 LD        := ld
-ASFLAGS   := -f elf64 -g -F dwarf -w+all -w-reloc-rel-dword -I $(SRC_DIR)/
+ASFLAGS   := -f elf64 -g -F dwarf -w+all -w-reloc-rel-dword -w-reloc-abs-qword -I $(SRC_DIR)/
 LDFLAGS   := -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z noexecstack
 LDLIBS    := -lSDL3 -lSDL3_image
 

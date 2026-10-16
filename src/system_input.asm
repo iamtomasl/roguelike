@@ -1,12 +1,18 @@
 default rel
 
 %include "components.inc"
+%include "input.inc"
 
 extern ecs_masks
 extern add_move_intent
-extern input_take_move
+extern input_take_action
 
 global system_input
+
+section .rodata
+align 8
+action_handlers:
+    dq system_input.move
 
 section .text
 
@@ -18,40 +24,48 @@ system_input:
     push rbx
     push r12
     push r13
-    sub rsp, 8
+    sub rsp, Action_size + 12
 
-    ; bool input_take_move(MoveIntent *move)
+    ; bool input_take_action(Action *action)
     mov rdi, rsp
-    call input_take_move
+    call input_take_action
     test al, al
     jz .exit
 
     xor r13d, r13d
+    mov eax, [rsp + Action.type]
+    cmp eax, ACTION_COUNT
+    jae .done
+    lea rcx, [action_handlers]
+    jmp [rcx + rax*8]
+
+.move:
     xor ebx, ebx
     lea r12, [ecs_masks]
 
-.loop:
+.move_loop:
     mov rax, [r12 + rbx*8]
     and rax, COMPONENT_PLAYER | COMPONENT_DEAD
     cmp rax, COMPONENT_PLAYER
-    jne .next
+    jne .move_next
 
     ; void add_move_intent(u32 id, i32 dx, i32 dy)
     mov edi, ebx
-    mov esi, [rsp + MoveIntent.dx]
-    mov edx, [rsp + MoveIntent.dy]
+    mov esi, [rsp + Action.dx]
+    mov edx, [rsp + Action.dy]
     call add_move_intent
     mov r13d, 1
 
-.next:
+.move_next:
     inc ebx
     cmp ebx, MAX_ENTITIES
-    jb .loop
+    jb .move_loop
 
+.done:
     mov eax, r13d
 
 .exit:
-    add rsp, 8
+    add rsp, Action_size + 12
     pop r13
     pop r12
     pop rbx

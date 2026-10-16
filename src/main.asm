@@ -206,7 +206,8 @@ process_events:
     cmp edi, KEY_ESCAPE
     je .stop_running
 
-    ; void input_handle_key(u32 scancode)
+    ; void input_handle_key(u32 scancode, u32 key)
+    mov esi, [event + PlatformEvent.key]
     call input_handle_key
     jmp .poll
 
