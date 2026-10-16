@@ -41,6 +41,7 @@ global populate_rooms
 section .rodata
 player_name: db "Player", 0
 goblin_name: db "Goblin", 0
+potion_name: db "Potion", 0
 
 section .text
 
@@ -195,6 +196,16 @@ spawn_potion:
     mov esi, POTION_COLOR
     mov edx, '!'
     call add_renderable
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov edi, ebx
+    mov esi, COMPONENT_ITEM
+    call ecs_attach_component
+
+    ; void add_name(u32 id, const char *name)
+    mov edi, ebx
+    lea rsi, [potion_name]
+    call add_name
 
     mov eax, ebx
 

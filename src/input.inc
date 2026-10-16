@@ -1,8 +1,9 @@
 %ifndef INPUT_INC
 %define INPUT_INC
 
-ACTION_MOVE  equ 0
-ACTION_COUNT equ 1
+ACTION_MOVE    equ 0
+ACTION_PICK_UP equ 1
+ACTION_COUNT   equ 2
 
 ; struct Action { u32 type; i32 dx; i32 dy; }
 struc Action

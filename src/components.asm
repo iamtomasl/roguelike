@@ -14,6 +14,7 @@ global combatants
 global names
 global attack_intents
 global suffer_damages
+global in_backpacks
 global add_position
 global add_renderable
 global add_move_intent
@@ -24,21 +25,23 @@ global add_name
 global add_attack_intent
 global add_suffer_damage
 global entity_name
+global add_in_backpack
 
 section .rodata
 unknown_name: db "Something", 0
 
 section .bss
 alignb 8
-positions:     resb MAX_ENTITIES * Position_size
-renderables:   resb MAX_ENTITIES * Renderable_size
-move_intents:  resb MAX_ENTITIES * MoveIntent_size
-viewsheds:     resb MAX_ENTITIES * Viewshed_size
-healths:       resb MAX_ENTITIES * Health_size
-combatants:    resb MAX_ENTITIES * Combatant_size
-names:         resb MAX_ENTITIES * Name_size
-attack_intents resb MAX_ENTITIES * AttackIntent_size
-suffer_damages resb MAX_ENTITIES * SufferDamage_size
+positions:      resb MAX_ENTITIES * Position_size
+renderables:    resb MAX_ENTITIES * Renderable_size
+move_intents:   resb MAX_ENTITIES * MoveIntent_size
+viewsheds:      resb MAX_ENTITIES * Viewshed_size
+healths:        resb MAX_ENTITIES * Health_size
+combatants:     resb MAX_ENTITIES * Combatant_size
+names:          resb MAX_ENTITIES * Name_size
+attack_intents: resb MAX_ENTITIES * AttackIntent_size
+suffer_damages: resb MAX_ENTITIES * SufferDamage_size
+in_backpacks:   resb MAX_ENTITIES * InBackpack_size
 
 section .text
 
@@ -324,4 +327,30 @@ entity_name:
 
 .unknown:
     lea rax, [unknown_name]
+    ret
+
+; void add_in_backpack(u32 id, u32 owner)
+;   rbx = id, r12 = owner
+add_in_backpack:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+
+    mov ebx, edi
+    mov r12d, esi
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_IN_BACKPACK
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [in_backpacks]
+    mov [rcx + rbx*InBackpack_size + InBackpack.owner], r12d
+
+.exit:
+    pop r12
+    pop rbx
+    pop rbp
     ret

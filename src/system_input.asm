@@ -4,6 +4,7 @@ default rel
 %include "input.inc"
 
 extern ecs_masks
+extern ecs_attach_component
 extern add_move_intent
 extern input_take_action
 
@@ -13,6 +14,7 @@ section .rodata
 align 4
 action_handlers:
     dd system_input.move - $
+    dd system_input.pick_up - $
 
 section .text
 
@@ -33,9 +35,19 @@ system_input:
     jz .exit
 
     xor r13d, r13d
-    mov eax, [rsp + Action.type]
-    cmp eax, ACTION_COUNT
+    cmp dword [rsp + Action.type], ACTION_COUNT
     jae .done
+    
+    xor ebx, ebx
+    lea r12, [ecs_masks]
+
+.loop:
+    mov rax, [r12 + rbx*8]
+    and rax, COMPONENT_PLAYER | COMPONENT_DEAD
+    cmp rax, COMPONENT_PLAYER
+    jne .next
+
+    mov eax, [rsp + Action.type]
     lea rcx, [action_handlers]
     lea rdx, [rcx + rax*4]
     movsxd rax, dword [rdx]
@@ -43,26 +55,26 @@ system_input:
     jmp rax
 
 .move:
-    xor ebx, ebx
-    lea r12, [ecs_masks]
-
-.move_loop:
-    mov rax, [r12 + rbx*8]
-    and rax, COMPONENT_PLAYER | COMPONENT_DEAD
-    cmp rax, COMPONENT_PLAYER
-    jne .move_next
-
     ; void add_move_intent(u32 id, i32 dx, i32 dy)
     mov edi, ebx
     mov esi, [rsp + Action.dx]
     mov edx, [rsp + Action.dy]
     call add_move_intent
+    jmp .acted
+
+.pick_up:
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov edi, ebx
+    mov esi, COMPONENT_WANTS_TO_PICK_UP
+    call ecs_attach_component
+
+.acted:
     mov r13d, 1
 
-.move_next:
+.next:
     inc ebx
     cmp ebx, MAX_ENTITIES
-    jb .move_loop
+    jb .loop
 
 .done:
     mov eax, r13d

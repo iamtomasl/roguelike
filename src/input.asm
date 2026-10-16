@@ -40,6 +40,7 @@ scancode_bindings:
 scancode_bindings_end:
 
 keycode_bindings:
+    key_binding 'g',       ACTION_PICK_UP, 0, 0
 keycode_bindings_end:
 
 section .bss
@@ -68,7 +69,7 @@ input_handle_key:
     jnz .found
     
     ; const KeyBinding *find_binding(const KeyBinding *start, const KeyBinding *end, u32 code)
-    mov rdi, [keycode_bindings]
+    lea rdi, [keycode_bindings]
     lea rsi, [keycode_bindings_end]
     mov edx, ebx
     call find_binding
