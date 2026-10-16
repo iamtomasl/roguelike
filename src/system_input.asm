@@ -10,9 +10,9 @@ extern input_take_action
 global system_input
 
 section .rodata
-align 8
+align 4
 action_handlers:
-    dq system_input.move
+    dd system_input.move - $
 
 section .text
 
@@ -37,7 +37,10 @@ system_input:
     cmp eax, ACTION_COUNT
     jae .done
     lea rcx, [action_handlers]
-    jmp [rcx + rax*8]
+    lea rdx, [rcx + rax*4]
+    movsxd rax, dword [rdx]
+    add rax, rdx
+    jmp rax
 
 .move:
     xor ebx, ebx
