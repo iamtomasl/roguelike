@@ -38,6 +38,7 @@ extern random_seed
 extern camera_update
 extern render_map
 extern render_log
+extern render_status
 extern system_render
 
 section .rodata
@@ -161,6 +162,10 @@ _start:
     ; void render_log(void *sheet)
     mov rdi, [tile_sheet]
     call render_log
+
+    ; void render_status(void *sheet)
+    mov rdi, [tile_sheet]
+    call render_status
 
     ; bool platform_end_render(void)
     call platform_end_render
