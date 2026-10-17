@@ -2,6 +2,8 @@ default rel
 
 %include "components.inc"
 
+ITEM_ON_MAP equ COMPONENT_ITEM | COMPONENT_POSITION
+
 extern ecs_masks
 extern ecs_attach_component
 
@@ -15,6 +17,8 @@ global names
 global attack_intents
 global suffer_damages
 global in_backpacks
+global healings
+global use_item_intents
 global add_position
 global add_renderable
 global add_move_intent
@@ -26,22 +30,29 @@ global add_attack_intent
 global add_suffer_damage
 global entity_name
 global add_in_backpack
+global add_healing
+global add_use_item_intent
+global item_at
+global backpack_count
+global backpack_find
 
 section .rodata
 unknown_name: db "Something", 0
 
 section .bss
 alignb 8
-positions:      resb MAX_ENTITIES * Position_size
-renderables:    resb MAX_ENTITIES * Renderable_size
-move_intents:   resb MAX_ENTITIES * MoveIntent_size
-viewsheds:      resb MAX_ENTITIES * Viewshed_size
-healths:        resb MAX_ENTITIES * Health_size
-combatants:     resb MAX_ENTITIES * Combatant_size
-names:          resb MAX_ENTITIES * Name_size
-attack_intents: resb MAX_ENTITIES * AttackIntent_size
-suffer_damages: resb MAX_ENTITIES * SufferDamage_size
-in_backpacks:   resb MAX_ENTITIES * InBackpack_size
+positions:        resb MAX_ENTITIES * Position_size
+renderables:      resb MAX_ENTITIES * Renderable_size
+move_intents:     resb MAX_ENTITIES * MoveIntent_size
+viewsheds:        resb MAX_ENTITIES * Viewshed_size
+healths:          resb MAX_ENTITIES * Health_size
+combatants:       resb MAX_ENTITIES * Combatant_size
+names:            resb MAX_ENTITIES * Name_size
+attack_intents:   resb MAX_ENTITIES * AttackIntent_size
+suffer_damages:   resb MAX_ENTITIES * SufferDamage_size
+in_backpacks:     resb MAX_ENTITIES * InBackpack_size
+healings:         resb MAX_ENTITIES * Healing_size
+use_item_intents: resb MAX_ENTITIES * UseItemIntent_size
 
 section .text
 
@@ -353,4 +364,131 @@ add_in_backpack:
     pop r12
     pop rbx
     pop rbp
+    ret
+
+; void add_healing(u32 id, i32 amount)
+;   rbx = id, r12 = amount
+add_healing:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+
+    mov ebx, edi
+    mov r12d, esi
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_HEALING
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [healings]
+    mov [rcx + rbx*Healing_size + Healing.amount], r12d
+
+.exit:
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; void add_use_item_intent(u32 id, u32 item)
+;   rbx = id, r12 = item
+add_use_item_intent:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
+
+    mov ebx, edi
+    mov r12d, esi
+
+    ; bool ecs_attach_component(u32 id, u64 component)
+    mov esi, COMPONENT_USE_ITEM_INTENT
+    call ecs_attach_component
+    test al, al
+    jz .exit
+
+    lea rcx, [use_item_intents]
+    mov [rcx + rbx*UseItemIntent_size + UseItemIntent.item], r12d
+
+.exit:
+    pop r12
+    pop rbx
+    pop rbp
+    ret
+
+; u32 item_at(i32 x, i32 y)
+item_at:
+    lea r8, [ecs_masks]
+    lea r9, [positions]
+    xor ecx, ecx
+
+.loop:
+    mov rax, [r8 + rcx*8]
+    and rax, ITEM_ON_MAP
+    cmp rax, ITEM_ON_MAP
+    jne .next
+    cmp edi, [r9 + rcx*Position_size + Position.x]
+    jne .next
+    cmp esi, [r9 + rcx*Position_size + Position.y]
+    je .found
+
+.next:
+    inc ecx
+    cmp ecx, MAX_ENTITIES
+    jb .loop
+
+    mov eax, INVALID_ENTITY
+    ret
+
+.found:
+    mov eax, ecx
+    ret
+
+; u32 backpack_count(u32 owner)
+backpack_count:
+    lea r8, [ecs_masks]
+    lea r9, [in_backpacks]
+    xor ecx, ecx
+    xor eax, eax
+
+.loop:
+    test qword [r8 + rcx*8], COMPONENT_IN_BACKPACK
+    jz .next
+    cmp edi, [r9 + rcx*InBackpack_size + InBackpack.owner]
+    jne .next
+    inc eax
+
+.next:
+    inc ecx
+    cmp ecx, MAX_ENTITIES
+    jb .loop
+    ret
+
+; u32 backpack_find(u32 owner, u64 required)
+backpack_find:
+    or rsi, COMPONENT_IN_BACKPACK
+    lea r8, [ecs_masks]
+    lea r9, [in_backpacks]
+    xor ecx, ecx
+
+.loop:
+    mov rax, [r8 + rcx*8]
+    and rax, rsi
+    cmp rax, rsi
+    jne .next
+    cmp edi, [r9 + rcx*InBackpack_size + InBackpack.owner]
+    je .found
+
+.next:
+    inc ecx
+    cmp ecx, MAX_ENTITIES
+    jb .loop
+
+    mov eax, INVALID_ENTITY
+    ret
+
+.found:
+    mov eax, ecx
     ret

@@ -41,6 +41,7 @@ scancode_bindings_end:
 
 keycode_bindings:
     key_binding 'g',       ACTION_PICK_UP, 0, 0
+    key_binding 'p',       ACTION_DRINK,   0, 0
 keycode_bindings_end:
 
 section .bss

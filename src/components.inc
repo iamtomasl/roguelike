@@ -19,6 +19,8 @@ COMPONENT_DEAD             equ 1 << (ECS_FIRST_COMPONENT_BIT + 12)
 COMPONENT_ITEM             equ 1 << (ECS_FIRST_COMPONENT_BIT + 13)
 COMPONENT_IN_BACKPACK      equ 1 << (ECS_FIRST_COMPONENT_BIT + 14)
 COMPONENT_WANTS_TO_PICK_UP equ 1 << (ECS_FIRST_COMPONENT_BIT + 15)
+COMPONENT_HEALING          equ 1 << (ECS_FIRST_COMPONENT_BIT + 16)
+COMPONENT_USE_ITEM_INTENT  equ 1 << (ECS_FIRST_COMPONENT_BIT + 17)
 
 ; struct Position { i32 x; i32 y; }
 struc Position
@@ -73,6 +75,16 @@ endstruc
 ; struct InBackpack { u32 owner; }
 struc InBackpack
     .owner: resd 1
+endstruc
+
+; struct Healing { i32 amount; }
+struc Healing
+    .amount: resd 1
+endstruc
+
+; struct UseItemIntent { u32 item; }
+struc UseItemIntent
+    .item: resd 1
 endstruc
 
 %endif

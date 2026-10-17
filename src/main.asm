@@ -29,6 +29,7 @@ extern system_movement
 extern system_fov
 extern system_ai
 extern system_pickup
+extern system_use_item
 extern system_combat
 extern system_damage
 extern system_cleanup
@@ -232,6 +233,9 @@ resolve_actions:
 
     ; void system_pickup(void)
     call system_pickup
+
+    ; void system_use_item(void)
+    call system_use_item
 
     ; void system_combat(void)
     call system_combat

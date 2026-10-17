@@ -6,6 +6,11 @@ default rel
 extern ecs_masks
 extern ecs_attach_component
 extern add_move_intent
+extern add_use_item_intent
+extern positions
+extern item_at
+extern backpack_find
+extern log_add
 extern input_take_action
 
 global system_input
@@ -15,6 +20,10 @@ align 4
 action_handlers:
     dd system_input.move - $
     dd system_input.pick_up - $
+    dd system_input.drink - $
+
+nothing_message:   db "There is nothing here to pick up.", 0
+no_potion_message: db "You have no potions.", 0
 
 section .text
 
@@ -63,10 +72,45 @@ system_input:
     jmp .acted
 
 .pick_up:
+    ; u32 item_at(i32 x, i32 y)
+    lea rcx, [positions]
+    mov edi, [rcx + rbx*Position_size + Position.x]
+    mov esi, [rcx + rbx*Position_size + Position.y]
+    call item_at
+    cmp eax, INVALID_ENTITY
+    je .nothing_here
+
     ; bool ecs_attach_component(u32 id, u64 component)
     mov edi, ebx
     mov esi, COMPONENT_WANTS_TO_PICK_UP
     call ecs_attach_component
+    jmp .acted
+
+.nothing_here:
+    ; void log_add(const char *text)
+    lea rdi, [nothing_message]
+    call log_add
+    jmp .next
+
+.drink:
+    ; u32 backpack_find(u32 owner, u64 required)
+    mov edi, ebx
+    mov esi, COMPONENT_HEALING
+    call backpack_find
+    cmp eax, INVALID_ENTITY
+    je .no_potion
+
+    ; void add_use_item_intent(u32 id, u32 item)
+    mov edi, ebx
+    mov esi, eax
+    call add_use_item_intent
+    jmp .acted
+
+.no_potion:
+    ; void log_add(const char *text)
+    lea rdi, [no_potion_message]
+    call log_add
+    jmp .next
 
 .acted:
     mov r13d, 1

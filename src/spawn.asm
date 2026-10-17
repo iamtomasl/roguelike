@@ -15,6 +15,7 @@ GOBLIN_POWER       equ 3
 GOBLIN_DEFENSE     equ 0
 
 POTION_COLOR       equ 0xd04040ff
+POTION_HEALING     equ 8
 
 MAX_GOBLINS_PER_ROOM equ 2
 MAX_POTIONS_PER_ROOM equ 1
@@ -27,6 +28,7 @@ extern add_viewshed
 extern add_health
 extern add_combatant
 extern add_name
+extern add_healing
 extern ecs_masks
 extern positions
 extern map_rooms
@@ -206,6 +208,11 @@ spawn_potion:
     mov edi, ebx
     lea rsi, [potion_name]
     call add_name
+
+    ; void add_healing(u32 id, i32 amount)
+    mov edi, ebx
+    mov esi, POTION_HEALING
+    call add_healing
 
     mov eax, ebx
 

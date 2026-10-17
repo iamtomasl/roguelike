@@ -3,15 +3,15 @@ default rel
 %include "components.inc"
 
 PICKER_REQUIRED   equ COMPONENT_WANTS_TO_PICK_UP | COMPONENT_POSITION
-ITEM_ON_MAP       equ COMPONENT_ITEM | COMPONENT_POSITION
 BACKPACK_CAPACITY equ 10
 MESSAGE_SIZE      equ 64
 
 extern ecs_masks
 extern ecs_detach_component
 extern positions
-extern in_backpacks
 extern add_in_backpack
+extern item_at
+extern backpack_count
 extern entity_name
 extern platform_format
 extern log_add
@@ -121,52 +121,3 @@ system_pickup:
     pop rbx
     pop rbp
     ret
-
-; u32 item_at(i32 x, i32 y)
-item_at:
-    lea r8, [ecs_masks]
-    lea r9, [positions]
-    xor ecx, ecx
-
-.loop:
-    mov rax, [r8 + rcx*8]
-    and rax, ITEM_ON_MAP
-    cmp rax, ITEM_ON_MAP
-    jne .next
-    cmp edi, [r9 + rcx*Position_size + Position.x]
-    jne .next
-    cmp esi, [r9 + rcx*Position_size + Position.y]
-    je .found
-
-.next:
-    inc ecx
-    cmp ecx, MAX_ENTITIES
-    jb .loop
-
-    mov eax, INVALID_ENTITY
-    ret
-
-.found:
-    mov eax, ecx
-    ret
-
-; u32 backpack_count(u32 owner)
-backpack_count:
-    lea r8, [ecs_masks]
-    lea r9, [in_backpacks]
-    xor ecx, ecx
-    xor eax, eax
-
-.loop:
-    test qword [r8 + rcx*8], COMPONENT_IN_BACKPACK
-    jz .next
-    cmp edi, [r9 + rcx*InBackpack_size + InBackpack.owner]
-    jne .next
-    inc eax
-
-.next:
-    inc ecx
-    cmp ecx, MAX_ENTITIES
-    jb .loop
-    ret
-    
