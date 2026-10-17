@@ -2,6 +2,7 @@ default rel
 
 %include "platform.inc"
 %include "game.inc"
+%include "input.inc"
 
 SYS_EXIT_GROUP equ 231
 
@@ -24,6 +25,7 @@ extern map_room_center
 extern spawn_player
 extern populate_rooms
 extern input_handle_key
+extern input_take_action
 extern system_input
 extern system_movement
 extern system_fov
@@ -52,6 +54,7 @@ alignb 8
 tile_sheet: resq 1
 message:    resb MESSAGE_SIZE
 event:      resb PlatformEvent_size
+action:     resb Action_size
 
 section .text
 global _start
@@ -124,7 +127,17 @@ _start:
     test al, al
     jz .done
 
-    ; bool system_input(void)
+    ; bool input_take_action(Action *action)
+    lea rdi, [action]
+    call input_take_action
+    test al, al
+    jz .render
+
+    cmp dword [action + Action.type], ACTION_QUIT
+    je .done
+
+    ; bool system_input(const Action *action)
+    lea rdi, [action]
     call system_input
     test al, al
     jz .render
@@ -209,11 +222,9 @@ process_events:
     je .stop_running
     cmp eax, PLATFORM_EVENT_KEY_DOWN
     jne .poll
-    mov edi, [event + PlatformEvent.scancode]
-    cmp edi, KEY_ESCAPE
-    je .stop_running
 
     ; void input_handle_key(u32 scancode, u32 key)
+    mov edi, [event + PlatformEvent.scancode]
     mov esi, [event + PlatformEvent.key]
     call input_handle_key
     jmp .poll

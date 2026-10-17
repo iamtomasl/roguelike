@@ -11,7 +11,6 @@ extern positions
 extern item_at
 extern backpack_find
 extern log_add
-extern input_take_action
 
 global system_input
 
@@ -27,24 +26,19 @@ no_potion_message: db "You have no potions.", 0
 
 section .text
 
-; bool system_input(void)
-;   rbx = entity index, r12 = ecs_masks, r13 = acted
+; bool system_input(const Action *action)
+;   rbx = entity index, r12 = ecs_masks, r13 = acted, r14 = action
 system_input:
     push rbp
     mov rbp, rsp
     push rbx
     push r12
     push r13
-    sub rsp, Action_size + 12
+    push r14
 
-    ; bool input_take_action(Action *action)
-    mov rdi, rsp
-    call input_take_action
-    test al, al
-    jz .exit
-
+    mov r14, rdi
     xor r13d, r13d
-    cmp dword [rsp + Action.type], ACTION_COUNT
+    cmp dword [r14 + Action.type], WORLD_ACTION_COUNT
     jae .done
     
     xor ebx, ebx
@@ -56,7 +50,7 @@ system_input:
     cmp rax, COMPONENT_PLAYER
     jne .next
 
-    mov eax, [rsp + Action.type]
+    mov eax, [r14 + Action.type]
     lea rcx, [action_handlers]
     lea rdx, [rcx + rax*4]
     movsxd rax, dword [rdx]
@@ -66,8 +60,8 @@ system_input:
 .move:
     ; void add_move_intent(u32 id, i32 dx, i32 dy)
     mov edi, ebx
-    mov esi, [rsp + Action.dx]
-    mov edx, [rsp + Action.dy]
+    mov esi, [r14 + Action.arg1]
+    mov edx, [r14 + Action.arg2]
     call add_move_intent
     jmp .acted
 
@@ -123,8 +117,7 @@ system_input:
 .done:
     mov eax, r13d
 
-.exit:
-    add rsp, Action_size + 12
+    pop r14
     pop r13
     pop r12
     pop rbx

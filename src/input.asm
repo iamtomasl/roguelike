@@ -13,8 +13,8 @@ endstruc
     istruc KeyBinding
         at KeyBinding.code,                 dd %1
         at KeyBinding.action + Action.type, dd %2
-        at KeyBinding.action + Action.dx,   dd %3
-        at KeyBinding.action + Action.dy,   dd %4
+        at KeyBinding.action + Action.arg1, dd %3
+        at KeyBinding.action + Action.arg2, dd %4
     iend
 %endmacro
 
@@ -24,19 +24,20 @@ global input_take_action
 section .rodata
 align 4
 scancode_bindings:
-    key_binding KEY_Q,     ACTION_MOVE, -1, -1
-    key_binding KEY_W,     ACTION_MOVE,  0, -1
-    key_binding KEY_E,     ACTION_MOVE,  1, -1
-    key_binding KEY_A,     ACTION_MOVE, -1,  0
-    key_binding KEY_S,     ACTION_MOVE,  0,  0
-    key_binding KEY_D,     ACTION_MOVE,  1,  0
-    key_binding KEY_Z,     ACTION_MOVE, -1,  1
-    key_binding KEY_X,     ACTION_MOVE,  0,  1
-    key_binding KEY_C,     ACTION_MOVE,  1,  1
-    key_binding KEY_UP,    ACTION_MOVE,  0, -1
-    key_binding KEY_DOWN,  ACTION_MOVE,  0,  1
-    key_binding KEY_LEFT,  ACTION_MOVE, -1,  0
-    key_binding KEY_RIGHT, ACTION_MOVE,  1,  0
+    key_binding KEY_Q,      ACTION_MOVE, -1, -1
+    key_binding KEY_W,      ACTION_MOVE,  0, -1
+    key_binding KEY_E,      ACTION_MOVE,  1, -1
+    key_binding KEY_A,      ACTION_MOVE, -1,  0
+    key_binding KEY_S,      ACTION_MOVE,  0,  0
+    key_binding KEY_D,      ACTION_MOVE,  1,  0
+    key_binding KEY_Z,      ACTION_MOVE, -1,  1
+    key_binding KEY_X,      ACTION_MOVE,  0,  1
+    key_binding KEY_C,      ACTION_MOVE,  1,  1
+    key_binding KEY_UP,     ACTION_MOVE,  0, -1
+    key_binding KEY_DOWN,   ACTION_MOVE,  0,  1
+    key_binding KEY_LEFT,   ACTION_MOVE, -1,  0
+    key_binding KEY_RIGHT,  ACTION_MOVE,  1,  0
+    key_binding KEY_ESCAPE, ACTION_QUIT,  0,  0
 scancode_bindings_end:
 
 keycode_bindings:
@@ -80,10 +81,10 @@ input_handle_key:
 .found:
     mov ecx, [rax + KeyBinding.action + Action.type]
     mov [pending_action + Action.type], ecx
-    mov ecx, [rax + KeyBinding.action + Action.dx]
-    mov [pending_action + Action.dx], ecx
-    mov ecx, [rax + KeyBinding.action + Action.dy]
-    mov [pending_action + Action.dy], ecx
+    mov ecx, [rax + KeyBinding.action + Action.arg1]
+    mov [pending_action + Action.arg1], ecx
+    mov ecx, [rax + KeyBinding.action + Action.arg2]
+    mov [pending_action + Action.arg2], ecx
     mov byte [has_pending_action], 1
 
 .exit:
@@ -99,10 +100,10 @@ input_take_action:
 
     mov eax, [pending_action + Action.type]
     mov [rdi + Action.type], eax
-    mov eax, [pending_action + Action.dx]
-    mov [rdi + Action.dx], eax
-    mov eax, [pending_action + Action.dy]
-    mov [rdi + Action.dy], eax
+    mov eax, [pending_action + Action.arg1]
+    mov [rdi + Action.arg1], eax
+    mov eax, [pending_action + Action.arg2]
+    mov [rdi + Action.arg2], eax
     mov byte [has_pending_action], 0
 
     mov eax, 1
