@@ -10,6 +10,7 @@ extern add_use_item_intent
 extern positions
 extern item_at
 extern backpack_find
+extern backpack_nth
 extern log_add
 
 global system_input
@@ -20,6 +21,7 @@ action_handlers:
     dd system_input.move - $
     dd system_input.pick_up - $
     dd system_input.drink - $
+    dd system_input.use_item - $
 
 nothing_message:   db "There is nothing here to pick up.", 0
 no_potion_message: db "You have no potions.", 0
@@ -105,6 +107,20 @@ system_input:
     lea rdi, [no_potion_message]
     call log_add
     jmp .next
+
+.use_item:
+    ; u32 backpack_nth(u32 owner, u32 n)
+    mov edi, ebx
+    mov esi, [r14 + Action.arg1]
+    call backpack_nth
+    cmp eax, INVALID_ENTITY
+    je .next
+
+    ; void add_use_item_intent(u32 id, u32 item)
+    mov edi, ebx
+    mov esi, eax
+    call add_use_item_intent
+    jmp .acted
 
 .acted:
     mov r13d, 1

@@ -36,6 +36,8 @@ global item_at
 global backpack_count
 global backpack_find
 global player_alive
+global player_entity
+global backpack_nth
 
 section .rodata
 unknown_name: db "Something", 0
@@ -513,4 +515,48 @@ player_alive:
 
 .alive:
     mov eax, 1
+    ret
+
+; u32 player_entity(void)
+player_entity:
+    lea rcx, [ecs_masks]
+    xor eax, eax
+
+.loop:
+    test qword [rcx + rax*8], COMPONENT_PLAYER
+    jnz .found
+    inc eax
+    cmp eax, MAX_ENTITIES
+    jb .loop
+
+    mov eax, INVALID_ENTITY
+
+.found:
+    ret
+
+; u32 backpack_nth(u32 owner, u32 n)
+backpack_nth:
+    lea r8, [ecs_masks]
+    lea r9, [in_backpacks]
+    xor ecx, ecx
+
+.loop:
+    test qword [r8 + rcx*8], COMPONENT_IN_BACKPACK
+    jz .next
+    cmp edi, [r9 + rcx*InBackpack_size + InBackpack.owner]
+    jne .next
+    test esi, esi
+    jz .found
+    dec esi
+
+.next:
+    inc ecx
+    cmp ecx, MAX_ENTITIES
+    jb .loop
+
+    mov eax, INVALID_ENTITY
+    ret
+
+.found:
+    mov eax, ecx
     ret

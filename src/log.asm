@@ -6,6 +6,7 @@ LOG_LINE_SIZE equ 64
 
 global log_add
 global log_line
+global log_clear
 
 section .bss
 alignb 4
@@ -74,4 +75,10 @@ log_line:
 
 .none:
     xor eax, eax
+    ret
+
+; void log_clear(void)
+log_clear:
+    mov dword [log_next], 0
+    mov dword [log_count], 0
     ret

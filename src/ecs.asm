@@ -5,6 +5,7 @@ default rel
 global ecs_masks
 global ecs_create_entity
 global ecs_destroy_entity
+global ecs_clear
 global ecs_attach_component
 global ecs_detach_component
 
@@ -32,6 +33,14 @@ ecs_create_entity:
 .found:
     mov qword [rdx + rcx*8], ECS_ALIVE
     mov eax, ecx
+    ret
+
+; void ecs_clear(void)
+ecs_clear:
+    lea rdi, [ecs_masks]
+    mov ecx, MAX_ENTITIES
+    xor eax, eax
+    rep stosq
     ret
 
 ; void ecs_destroy_entity(u32 id)
