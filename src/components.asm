@@ -35,6 +35,7 @@ global add_use_item_intent
 global item_at
 global backpack_count
 global backpack_find
+global player_alive
 
 section .rodata
 unknown_name: db "Something", 0
@@ -491,4 +492,25 @@ backpack_find:
 
 .found:
     mov eax, ecx
+    ret
+
+; bool player_alive(void)
+player_alive:
+    lea rcx, [ecs_masks]
+    xor edx, edx
+
+.loop:
+    mov rax, [rcx + rdx*8]
+    and rax, COMPONENT_PLAYER | COMPONENT_DEAD
+    cmp rax, COMPONENT_PLAYER
+    je .alive
+    inc edx
+    cmp edx, MAX_ENTITIES
+    jb .loop
+
+    xor eax, eax
+    ret
+
+.alive:
+    mov eax, 1
     ret

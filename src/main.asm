@@ -11,6 +11,9 @@ WINDOW_HEIGHT equ 600
 
 MESSAGE_SIZE equ 64
 
+GAME_STATE_PLAYING   equ INPUT_CONTEXT_PLAYING
+GAME_STATE_GAME_OVER equ INPUT_CONTEXT_GAME_OVER
+
 extern platform_init
 extern platform_shutdown
 extern platform_load_texture
@@ -26,6 +29,9 @@ extern spawn_player
 extern populate_rooms
 extern input_handle_key
 extern input_take_action
+extern input_set_context
+extern player_alive
+extern render_game_over
 extern system_input
 extern system_movement
 extern system_fov
@@ -55,6 +61,8 @@ tile_sheet: resq 1
 message:    resb MESSAGE_SIZE
 event:      resb PlatformEvent_size
 action:     resb Action_size
+alignb 4
+game_state: resd 1
 
 section .text
 global _start
@@ -133,26 +141,11 @@ _start:
     test al, al
     jz .render
 
-    cmp dword [action + Action.type], ACTION_QUIT
-    je .done
-
-    ; bool system_input(const Action *action)
+    ; bool handle_action(const Action *action)
     lea rdi, [action]
-    call system_input
+    call handle_action
     test al, al
-    jz .render
-
-    ; void resolve_actions(void)
-    call resolve_actions
-
-    ; void system_fov(void)
-    call system_fov
-
-    ; void system_ai(void)
-    call system_ai
-    
-    ; void resolve_actions(void)
-    call resolve_actions
+    jz .done
 
 .render:
     ; void camera_update(void)
@@ -180,6 +173,14 @@ _start:
     mov rdi, [tile_sheet]
     call render_status
 
+    cmp dword [game_state], GAME_STATE_GAME_OVER
+    jne .present
+
+    ; void render_game_over(void *sheet)
+    mov rdi, [tile_sheet]
+    call render_game_over
+
+.present:
     ; bool platform_end_render(void)
     call platform_end_render
     test al, al
@@ -261,6 +262,79 @@ resolve_actions:
 
     ; void system_cleanup(void)
     call system_cleanup
+
+    pop rbp
+    ret
+
+; bool handle_action(const Action *action)
+;   rbx = action
+handle_action:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    sub rsp, 8
+    
+    mov rbx, rdi
+    cmp dword [rbx + Action.type], ACTION_QUIT
+    je .quit
+
+    cmp dword [game_state], GAME_STATE_PLAYING
+    jne .keep_running
+
+    ; bool system_input(const Action *action)
+    mov rdi, rbx
+    call system_input
+    test al, al
+    jz .keep_running
+
+    ; void run_turn(void)
+    call run_turn
+
+    ; bool player_alive(void)
+    call player_alive
+    test al, al
+    jnz .keep_running
+
+    ; void set_game_state(u32 state)
+    mov edi, GAME_STATE_GAME_OVER
+    call set_game_state
+
+.keep_running:
+    mov eax, 1
+    jmp .exit
+
+.quit:
+    xor eax, eax
+
+.exit:
+    add rsp, 8
+    pop rbx
+    pop rbp
+    ret
+
+; void set_game_state(u32 state)
+set_game_state:
+    mov [game_state], edi
+
+    ; void input_set_context(u32 context)
+    jmp input_set_context
+
+; void run_turn(void)
+run_turn:
+    push rbp
+    mov rbp, rsp
+
+    ; void resolve_actions(void)
+    call resolve_actions
+
+    ; void system_fov(void)
+    call system_fov
+
+    ; void system_ai(void)
+    call system_ai
+    
+    ; void resolve_actions(void)
+    call resolve_actions
 
     pop rbp
     ret
