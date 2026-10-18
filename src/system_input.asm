@@ -1,7 +1,7 @@
 default rel
 
 %include "components.inc"
-%include "input.inc"
+%include "actions.inc"
 
 extern ecs_masks
 extern ecs_attach_component

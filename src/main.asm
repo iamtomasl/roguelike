@@ -2,7 +2,7 @@ default rel
 
 %include "platform.inc"
 %include "game.inc"
-%include "input.inc"
+%include "actions.inc"
 
 WINDOW_WIDTH  equ 800
 WINDOW_HEIGHT equ 600
