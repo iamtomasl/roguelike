@@ -4,8 +4,6 @@ default rel
 %include "game.inc"
 %include "input.inc"
 
-SYS_EXIT_GROUP equ 231
-
 WINDOW_WIDTH  equ 800
 WINDOW_HEIGHT equ 600
 
@@ -17,6 +15,7 @@ GAME_STATE_INVENTORY equ INPUT_CONTEXT_INVENTORY
 
 extern platform_init
 extern platform_shutdown
+extern platform_exit
 extern platform_load_texture
 extern platform_destroy_texture
 extern platform_time_seed
@@ -174,10 +173,9 @@ _start:
     ; void platform_shutdown(void)
     call platform_shutdown
 
-    ; void exit_group(int status)
-    mov eax, SYS_EXIT_GROUP
+    ; noreturn void platform_exit(i32 status)
     mov edi, ebx
-    syscall
+    call platform_exit
 
 ; bool process_events(void)
 process_events:

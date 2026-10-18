@@ -2,6 +2,8 @@ default rel
 
 %include "platform.inc"
 
+SYS_EXIT_GROUP equ 231
+
 SDL_INIT_VIDEO               equ 0x00000020
 SDL_EVENT_QUIT               equ 0x100
 SDL_EVENT_KEY_DOWN           equ 0x300
@@ -69,6 +71,7 @@ extern SDL_GetPerformanceCounter
 
 global platform_init
 global platform_shutdown
+global platform_exit
 global platform_poll_event
 global platform_begin_render
 global platform_end_render
@@ -193,6 +196,12 @@ platform_shutdown:
 
     pop rbp
     ret
+
+; noreturn void platform_exit(i32 status)
+platform_exit:
+    ; void exit_group(int status)
+    mov eax, SYS_EXIT_GROUP
+    syscall
 
 ; bool platform_poll_event(PlatformEvent *event)
 ;   rbx = event
